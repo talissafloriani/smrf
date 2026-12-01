@@ -1,0 +1,51 @@
+scenario,method,metric,successes,n,rate,ci_lower,ci_upper
+strong_additive,SMRF,global test run on 1 of 100 replicates only,0,1,,,
+strong_additive,SMRF,any QTN with FI > 0 (no test),100,100,1,0.963783307354823,1
+strong_additive,SMRF,FI > 0 within 1 Mb of any QTN (no test),100,100,1,0.963783307354823,1
+strong_additive,SMRF,per-QTN: FI > 0 (no test),200,200,1,0.981724659644864,1
+strong_additive,SMRF,per-QTN: FI > 0 within 1 Mb (no test),200,200,1,0.981724659644864,1
+strong_additive,LMM,any Bonferroni-significant SNP,100,100,1,0.963783307354823,1
+strong_additive,LMM,any QTN significant,100,100,1,0.963783307354823,1
+strong_additive,LMM,significant SNP within 1 Mb of any QTN,100,100,1,0.963783307354823,1
+strong_additive,LMM,per-QTN: QTN significant,200,200,1,0.981724659644864,1
+strong_additive,LMM,per-QTN: significant SNP within 1 Mb,200,200,1,0.981724659644864,1
+weak_additive,SMRF,global test run on 1 of 100 replicates only,0,1,,,
+weak_additive,SMRF,any QTN with FI > 0 (no test),95,100,0.95,0.887165088894537,0.983568120817948
+weak_additive,SMRF,FI > 0 within 1 Mb of any QTN (no test),100,100,1,0.963783307354823,1
+weak_additive,SMRF,per-QTN: FI > 0 (no test),99,200,0.495,0.423737050317077,0.566413345024988
+weak_additive,SMRF,per-QTN: FI > 0 within 1 Mb (no test),129,200,0.645,0.57441383307342,0.711216222286416
+weak_additive,LMM,any Bonferroni-significant SNP,100,100,1,0.963783307354823,1
+weak_additive,LMM,any QTN significant,100,100,1,0.963783307354823,1
+weak_additive,LMM,significant SNP within 1 Mb of any QTN,100,100,1,0.963783307354823,1
+weak_additive,LMM,per-QTN: QTN significant,102,200,0.51,0.438521722562166,0.581177484794515
+weak_additive,LMM,per-QTN: significant SNP within 1 Mb,102,200,0.51,0.438521722562166,0.581177484794515
+strong_dominance,SMRF,global test run on 1 of 100 replicates only,0,1,,,
+strong_dominance,SMRF,any QTN with FI > 0 (no test),100,100,1,0.963783307354823,1
+strong_dominance,SMRF,FI > 0 within 1 Mb of any QTN (no test),100,100,1,0.963783307354823,1
+strong_dominance,SMRF,per-QTN: FI > 0 (no test),257,400,0.6425,0.593364081371246,0.689509742623944
+strong_dominance,SMRF,per-QTN: FI > 0 within 1 Mb (no test),389,400,0.9725,0.951328451091911,0.986193869765797
+strong_dominance,LMM,any Bonferroni-significant SNP,100,100,1,0.963783307354823,1
+strong_dominance,LMM,any QTN significant,100,100,1,0.963783307354823,1
+strong_dominance,LMM,significant SNP within 1 Mb of any QTN,100,100,1,0.963783307354823,1
+strong_dominance,LMM,per-QTN: QTN significant,400,400,1,0.990820195416335,1
+strong_dominance,LMM,per-QTN: significant SNP within 1 Mb,400,400,1,0.990820195416335,1
+weak_dominance,SMRF,global test run on 1 of 100 replicates only,0,1,,,
+weak_dominance,SMRF,any QTN with FI > 0 (no test),3,100,0.03,0.0062299715383064,0.08517605297428
+weak_dominance,SMRF,FI > 0 within 1 Mb of any QTN (no test),99,100,0.99,0.945540614607919,0.999746853967023
+weak_dominance,SMRF,per-QTN: FI > 0 (no test),3,400,0.0075,0.00154935894990566,0.0217606685144172
+weak_dominance,SMRF,per-QTN: FI > 0 within 1 Mb (no test),239,400,0.5975,0.547615775629573,0.645930560937601
+weak_dominance,LMM,any Bonferroni-significant SNP,87,100,0.87,0.78795932291255,0.92892695381457
+weak_dominance,LMM,any QTN significant,25,100,0.25,0.168779738099342,0.346552495758808
+weak_dominance,LMM,significant SNP within 1 Mb of any QTN,73,100,0.73,0.631983727091025,0.813933577709259
+weak_dominance,LMM,per-QTN: QTN significant,25,400,0.0625,0.0408514570095551,0.0908823695513088
+weak_dominance,LMM,per-QTN: significant SNP within 1 Mb,74,400,0.185,0.148149136143047,0.226586914896223
+epistasis,SMRF,global test run on 1 of 100 replicates only,0,1,,,
+epistasis,SMRF,any QTN with FI > 0 (no test),100,100,1,0.963783307354823,1
+epistasis,SMRF,FI > 0 within 1 Mb of any QTN (no test),100,100,1,0.963783307354823,1
+epistasis,SMRF,per-QTN: FI > 0 (no test),213,800,0.26625,0.235905134732172,0.298328356554142
+epistasis,SMRF,per-QTN: FI > 0 within 1 Mb (no test),688,800,0.86,0.834003912471176,0.883307617777561
+epistasis,LMM,any Bonferroni-significant SNP,100,100,1,0.963783307354823,1
+epistasis,LMM,any QTN significant,100,100,1,0.963783307354823,1
+epistasis,LMM,significant SNP within 1 Mb of any QTN,100,100,1,0.963783307354823,1
+epistasis,LMM,per-QTN: QTN significant,234,800,0.2925,0.26116532412989,0.325372374033072
+epistasis,LMM,per-QTN: significant SNP within 1 Mb,291,800,0.36375,0.330343256513744,0.398165062521324

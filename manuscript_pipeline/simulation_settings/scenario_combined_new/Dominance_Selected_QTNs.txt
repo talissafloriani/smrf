@@ -1,0 +1,5 @@
+rep	type	trait	snp	allele	chr	pos	cm	maf
+1	Pleiotropic	trait_1	S7_117972254	G	7	117972254	NA	0.0053
+1	trait_specific	trait_1	S3_34418509	C	3	34418509	NA	0.008
+1	Pleiotropic	trait_2	S7_117972254	G	7	117972254	NA	0.0053
+1	trait_specific	trait_2	S7_144750403	G	7	144750403	NA	0.0062

@@ -1,0 +1,3 @@
+rep	QTN	snp	allele	chr	pos	cm	maf	target_maf	effect
+1	1	S1_23270414	NA	1	23270414	NA	0.005	0.0031	0.1
+1	2	S9_15924835	NA	9	15924835	NA	0.005	0.0049	0.01

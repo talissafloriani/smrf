@@ -1,0 +1,10 @@
+Scenario: cassava_MAF005plus_matched_weak_additive 
+Architecture: additive
+h2: 0.1 
+effects: 0.1, 0.01 
+target_mafs: 0.0031, 0.0049 
+vg: 0.0001193952 
+ve: 0.001074557 
+           marker chr      pos   maf missing_rate maf_distance target_maf
+4862  S1_23270414   1 23270414 0.005   0.05857741       0.0019     0.0031
+94377 S9_15924835   9 15924835 0.005   0.05857741       0.0001     0.0049

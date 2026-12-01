@@ -1,0 +1,3 @@
+rep	snp	allele	chr	pos	cm	maf
+1	cassava_1_4696296	T/C	1	4696296	NA	0.0465
+1	cassava_6_18567801	G/A	6	18567801	NA	0.0366

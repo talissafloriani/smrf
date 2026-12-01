@@ -1,0 +1,23 @@
+project:
+  type: website
+  output-dir: docs
+
+website:
+  title: "SMRF"
+  navbar:
+    left:
+      - text: "Tutorial"
+        href: index.html
+      - text: "GitHub"
+        href: https://github.com/talissafloriani/SMRF
+
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: false
+    theme:
+      - cosmo
+      - styles.scss
+    page-layout: full

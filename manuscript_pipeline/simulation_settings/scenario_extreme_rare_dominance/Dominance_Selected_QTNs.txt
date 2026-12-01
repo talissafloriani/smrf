@@ -1,0 +1,3 @@
+rep	snp	allele	chr	pos	cm	maf
+1	S3_22819864	G	3	22819864	NA	0.0018
+1	S8_65059065	G	8	65059065	NA	0.0018

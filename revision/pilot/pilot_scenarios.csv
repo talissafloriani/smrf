@@ -1,0 +1,3 @@
+scenario,phenotype_pattern,phenotype_column,maf_max,n_trees,max_depth,perm_trees,perm_B
+epistasis,simulation/new_scenarios/scenario_epistasis/Simulated_Data_Rep%d_Herit_0.6.txt,2,0.04,50,10,50,100
+null,simulation/new_scenarios/scenario_null/Simulated_Data_Rep%d_Herit_0.txt,2,0.06,50,10,50,100

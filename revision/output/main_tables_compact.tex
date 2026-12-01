@@ -1,0 +1,34 @@
+\begin{table}[h]
+\color{blue}
+\centering
+\caption{Detection rates over 100 simulated traits per scenario, with exact 95\% confidence intervals in brackets.}
+\label{tab:detection-summary}
+\small
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{SMRF} & \multicolumn{2}{c}{LMM} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Scenario & Global test & QTN localized$^c$ & Any SNP & QTN localized$^d$ \\
+\midrule
+\multicolumn{5}{l}{\textit{Maize}} \\
+Null & 0.06 {\scriptsize[0.02, 0.13]} & -- & 0.06 {\scriptsize[0.02, 0.13]} & -- \\
+Strong additive & 1.00 {\scriptsize[0.96, 1.00]} & 0.52 {\scriptsize[0.44, 0.59]} & 1.00 {\scriptsize[0.96, 1.00]} & 1.00 {\scriptsize[0.98, 1.00]} \\
+Weak additive & 0.05 {\scriptsize[0.02, 0.11]} & 0.01 {\scriptsize[0.00, 0.04]} & 0.76 {\scriptsize[0.66, 0.84]} & 0.09 {\scriptsize[0.05, 0.14]} \\
+Strong dominance (2 QTNs) & 1.00 {\scriptsize[0.96, 1.00]} & $\dagger$ & 1.00 {\scriptsize[0.96, 1.00]} & $\dagger$ \\
+Strong dominance (4 QTNs)$^a$ & 0.75 {\scriptsize[0.53, 0.90]} & 0.47 {\scriptsize[0.37, 0.57]} & 1.00 {\scriptsize[0.96, 1.00]} & 0.58 {\scriptsize[0.53, 0.63]} \\
+Weak dominance & 0.70 {\scriptsize[0.60, 0.79]} & 0.03 {\scriptsize[0.02, 0.05]} & 0.99 {\scriptsize[0.95, 1.00]} & 0.27 {\scriptsize[0.22, 0.31]} \\
+Epistasis & 1.00 {\scriptsize[0.96, 1.00]} & 0.15 {\scriptsize[0.13, 0.18]} & 1.00 {\scriptsize[0.96, 1.00]} & 0.35 {\scriptsize[0.32, 0.39]} \\
+Combined & 1.00 {\scriptsize[0.96, 1.00]} & 0.05 {\scriptsize[0.04, 0.06]} & 1.00 {\scriptsize[0.96, 1.00]} & 0.19 {\scriptsize[0.18, 0.21]} \\
+Rare additive & 0.07 {\scriptsize[0.03, 0.14]} & 0.00 {\scriptsize[0.00, 0.02]} & 1.00 {\scriptsize[0.96, 1.00]} & 0.17 {\scriptsize[0.12, 0.22]} \\
+Rare strong additive$^b$ & 0.00 {\scriptsize[0.00, 0.04]} & $\dagger$ & 1.00 {\scriptsize[0.96, 1.00]} & $\dagger$ \\
+\midrule
+\multicolumn{5}{l}{\textit{Cassava}$^e$} \\
+Strong additive & -- & 1.00 {\scriptsize[0.98, 1.00]} & 1.00 {\scriptsize[0.96, 1.00]} & 1.00 {\scriptsize[0.98, 1.00]} \\
+Weak additive & -- & 0.65 {\scriptsize[0.57, 0.71]} & 1.00 {\scriptsize[0.96, 1.00]} & 0.51 {\scriptsize[0.44, 0.58]} \\
+Strong dominance & -- & 0.97 {\scriptsize[0.95, 0.99]} & 1.00 {\scriptsize[0.96, 1.00]} & 1.00 {\scriptsize[0.99, 1.00]} \\
+Weak dominance & -- & 0.60 {\scriptsize[0.55, 0.65]} & 0.87 {\scriptsize[0.79, 0.93]} & 0.18 {\scriptsize[0.15, 0.23]} \\
+Epistasis & -- & 0.86 {\scriptsize[0.83, 0.88]} & 1.00 {\scriptsize[0.96, 1.00]} & 0.36 {\scriptsize[0.33, 0.40]} \\
+\bottomrule
+\end{tabular}
+\par\footnotesize SMRF: global permutation test at $\alpha = 0.05$. LMM: any SNP significant after Bonferroni correction. $^a$24 of 100 replicates completed. $^b$97 of 100 replicates completed. $^c$Share of QTN $\times$ replicate pairs where the global test is significant and the largest FI within $\pm$1 Mb of the QTN exceeds the 95th percentile of the same quantity across the null replicates. $^d$Share of QTN $\times$ replicate pairs with a significant SNP within $\pm$1 Mb of the QTN. $^e$Cassava SMRF column gives the share of QTN $\times$ replicate pairs with FI $>$ 0 within $\pm$1 Mb, without the global test or null calibration. $\dagger$Withheld while the QTN file is being checked.
+\end{table}

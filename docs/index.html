@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.27">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Talissa Floriani">
+<meta name="dcterms.date" content="2026-09-06">
+
+<title>SMRF: Statistical-genomics Mixed Random Forest – SMRF</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-2846299479e298b2c788d01f9ccf11af.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">SMRF</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="./index.html" aria-current="page"> 
+<span class="menu-text">Tutorial</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="https://github.com/talissafloriani/SMRF"> 
+<span class="menu-text">GitHub</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-full page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#smrf-statistical-genomics-mixed-random-forest" id="toc-smrf-statistical-genomics-mixed-random-forest" class="nav-link active" data-scroll-target="#smrf-statistical-genomics-mixed-random-forest"><span class="header-section-number">1</span> SMRF: Statistical-genomics Mixed Random Forest</a></li>
+  <li><a href="#overview" id="toc-overview" class="nav-link" data-scroll-target="#overview"><span class="header-section-number">1.1</span> Overview</a></li>
+  <li><a href="#repository-structure" id="toc-repository-structure" class="nav-link" data-scroll-target="#repository-structure"><span class="header-section-number">1.2</span> Repository structure</a></li>
+  <li><a href="#how-the-scripts-map-to-the-smrf-workflow" id="toc-how-the-scripts-map-to-the-smrf-workflow" class="nav-link" data-scroll-target="#how-the-scripts-map-to-the-smrf-workflow"><span class="header-section-number">1.3</span> How the scripts map to the SMRF workflow</a></li>
+  <li><a href="#smrf-mathematical-formulation" id="toc-smrf-mathematical-formulation" class="nav-link" data-scroll-target="#smrf-mathematical-formulation"><span class="header-section-number">1.4</span> SMRF mathematical formulation</a>
+  <ul class="collapse">
+  <li><a href="#stage-1-linear-mixed-model-adjustment" id="toc-stage-1-linear-mixed-model-adjustment" class="nav-link" data-scroll-target="#stage-1-linear-mixed-model-adjustment"><span class="header-section-number">1.4.1</span> Stage 1: Linear mixed model adjustment</a></li>
+  <li><a href="#stage-2-random-forest-on-adjusted-residuals" id="toc-stage-2-random-forest-on-adjusted-residuals" class="nav-link" data-scroll-target="#stage-2-random-forest-on-adjusted-residuals"><span class="header-section-number">1.4.2</span> Stage 2: Random forest on adjusted residuals</a></li>
+  <li><a href="#tree-and-forest-prediction" id="toc-tree-and-forest-prediction" class="nav-link" data-scroll-target="#tree-and-forest-prediction"><span class="header-section-number">1.4.3</span> Tree and forest prediction</a></li>
+  <li><a href="#feature-importance" id="toc-feature-importance" class="nav-link" data-scroll-target="#feature-importance"><span class="header-section-number">1.4.4</span> Feature importance</a></li>
+  <li><a href="#global-residual-permutation-test" id="toc-global-residual-permutation-test" class="nav-link" data-scroll-target="#global-residual-permutation-test"><span class="header-section-number">1.4.5</span> Global residual permutation test</a></li>
+  <li><a href="#genome-wide-feature-importance-visualization" id="toc-genome-wide-feature-importance-visualization" class="nav-link" data-scroll-target="#genome-wide-feature-importance-visualization"><span class="header-section-number">1.4.6</span> Genome-Wide Feature Importance visualization</a></li>
+  </ul></li>
+  <li><a href="#required-input-files" id="toc-required-input-files" class="nav-link" data-scroll-target="#required-input-files"><span class="header-section-number">1.5</span> Required input files</a></li>
+  <li><a href="#step-1-normalize-ids-and-prepare-inputs" id="toc-step-1-normalize-ids-and-prepare-inputs" class="nav-link" data-scroll-target="#step-1-normalize-ids-and-prepare-inputs"><span class="header-section-number">1.6</span> Step 1: Normalize IDs and prepare inputs</a></li>
+  <li><a href="#step-2-preprocess-the-genotype-matrix" id="toc-step-2-preprocess-the-genotype-matrix" class="nav-link" data-scroll-target="#step-2-preprocess-the-genotype-matrix"><span class="header-section-number">1.7</span> Step 2: Preprocess the genotype matrix</a></li>
+  <li><a href="#step-3-stage-1-mixed-model-adjustment" id="toc-step-3-stage-1-mixed-model-adjustment" class="nav-link" data-scroll-target="#step-3-stage-1-mixed-model-adjustment"><span class="header-section-number">1.8</span> Step 3: Stage 1 mixed-model adjustment</a></li>
+  <li><a href="#step-4-stage-2-random-forest" id="toc-step-4-stage-2-random-forest" class="nav-link" data-scroll-target="#step-4-stage-2-random-forest"><span class="header-section-number">1.9</span> Step 4: Stage 2 random forest</a></li>
+  <li><a href="#step-5-fit-smrf-using-the-wrapper-function" id="toc-step-5-fit-smrf-using-the-wrapper-function" class="nav-link" data-scroll-target="#step-5-fit-smrf-using-the-wrapper-function"><span class="header-section-number">1.10</span> Step 5: Fit SMRF using the wrapper function</a></li>
+  <li><a href="#step-6-extract-marker-level-feature-importance" id="toc-step-6-extract-marker-level-feature-importance" class="nav-link" data-scroll-target="#step-6-extract-marker-level-feature-importance"><span class="header-section-number">1.11</span> Step 6: Extract marker-level feature importance</a></li>
+  <li><a href="#step-7-run-the-example-script" id="toc-step-7-run-the-example-script" class="nav-link" data-scroll-target="#step-7-run-the-example-script"><span class="header-section-number">1.12</span> Step 7: Run the example script</a></li>
+  <li><a href="#step-8-optional-residual-permutation-test" id="toc-step-8-optional-residual-permutation-test" class="nav-link" data-scroll-target="#step-8-optional-residual-permutation-test"><span class="header-section-number">1.13</span> Step 8: Optional residual permutation test</a></li>
+  <li><a href="#step-9-plot-genome-wide-feature-importance" id="toc-step-9-plot-genome-wide-feature-importance" class="nav-link" data-scroll-target="#step-9-plot-genome-wide-feature-importance"><span class="header-section-number">1.14</span> Step 9: Plot Genome-Wide Feature Importance</a></li>
+  <li><a href="#recommended-outputs" id="toc-recommended-outputs" class="nav-link" data-scroll-target="#recommended-outputs"><span class="header-section-number">1.15</span> Recommended outputs</a></li>
+  <li><a href="#relation-to-the-manuscript" id="toc-relation-to-the-manuscript" class="nav-link" data-scroll-target="#relation-to-the-manuscript"><span class="header-section-number">1.16</span> Relation to the manuscript</a></li>
+  <li><a href="#relation-to-the-data-release" id="toc-relation-to-the-data-release" class="nav-link" data-scroll-target="#relation-to-the-data-release"><span class="header-section-number">1.17</span> Relation to the data release</a></li>
+  <li><a href="#citation" id="toc-citation" class="nav-link" data-scroll-target="#citation"><span class="header-section-number">1.18</span> Citation</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content column-page-left" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">SMRF: Statistical-genomics Mixed Random Forest</h1>
+<p class="subtitle lead">A machine-learning workflow for genome-wide genotype–phenotype analysis</p>
+</div>
+
+
+
+<div class="quarto-title-meta column-page-left">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Talissa Floriani </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">September 6, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="smrf-statistical-genomics-mixed-random-forest" class="level1 hero" data-number="1">
+<h1 data-number="1"><span class="header-section-number">1</span> SMRF: Statistical-genomics Mixed Random Forest</h1>
+<p><strong>SMRF</strong> is a machine-learning framework for analyzing genome-wide marker data while accounting for genetic relatedness among individuals.</p>
+<p>This page documents the SMRF workflow used in the associated manuscript: input preparation, mixed-model adjustment, random forest fitting, marker-level feature importance, optional residual permutation testing, and Genome-Wide Feature Importance visualization.</p>
+</section>
+<section id="overview" class="level2" data-number="1.1">
+<h2 data-number="1.1" class="anchored" data-anchor-id="overview"><span class="header-section-number">1.1</span> Overview</h2>
+<p>Many genome-wide association analyses in crop species are based on single-marker additive models. These models are useful when causal loci have additive effects that are well tagged by nearby markers, but they are less flexible for genetic architectures involving rare variants, dominance, epistasis, or multi-locus signal.</p>
+<p>SMRF was developed to provide a complementary machine-learning approach for genome-wide genotype–phenotype analysis. The method first adjusts the trait for genetic relatedness using an intercept-only linear mixed model. It then trains a random forest on the adjusted trait values using genome-wide SNP markers as predictors.</p>
+<p>The workflow has two main stages:</p>
+<div class="workflow-card">
+<p><strong>Stage 1: Mixed-model adjustment</strong><br>
+Fit an intercept-only linear mixed model using the kinship matrix to adjust the phenotype for genetic relatedness and polygenic background effects.</p>
+</div>
+<div class="workflow-card">
+<p><strong>Stage 2: Random forest modeling</strong><br>
+Train a random forest on the adjusted response using genome-wide SNP markers as predictors.</p>
+</div>
+<p>The main marker-level output is <strong>feature importance</strong>, which is used to prioritize genomic regions.</p>
+<div class="callout-box">
+<p>In this workflow, SMRF localization is based on nonzero feature importance:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>feature_importance <span class="sc">&gt;</span> <span class="dv">0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>SMRF localization and SMRF statistical significance should be interpreted separately. Formal global significance requires an empirical permutation test.</p>
+</div>
+</section>
+<section id="repository-structure" class="level2" data-number="1.2">
+<h2 data-number="1.2" class="anchored" data-anchor-id="repository-structure"><span class="header-section-number">1.2</span> Repository structure</h2>
+<p>This repository is organized as:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">SMRF/</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> README.md</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> index.qmd</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> styles.scss</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> _quarto.yml</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> docs/</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> R/</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="ex">│</span>   ├── 01_io_utils.R</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="ex">│</span>   ├── 02_preprocess.R</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="ex">│</span>   ├── 03_mixed_model.R</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="ex">│</span>   ├── 04_tree_core.R</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="ex">│</span>   ├── 05_mrf_fit.R</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="ex">│</span>   ├── 06_feature_importance.R</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="ex">│</span>   └── 07_permutation_tests.R</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> scripts/</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="ex">│</span>   ├── run_smrf_example.R</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="ex">│</span>   └── legacy_full_smrf_workflow.R</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> data/</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="ex">└──</span> outputs/</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Large cassava and maize/Ames datasets are archived separately in Figshare and are not stored in this GitHub repository.</p>
+</section>
+<section id="how-the-scripts-map-to-the-smrf-workflow" class="level2" data-number="1.3">
+<h2 data-number="1.3" class="anchored" data-anchor-id="how-the-scripts-map-to-the-smrf-workflow"><span class="header-section-number">1.3</span> How the scripts map to the SMRF workflow</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Script</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>R/01_io_utils.R</code></td>
+<td>Input/output utilities, sample ID normalization, genotype recoding, and kinship-matrix reading.</td>
+</tr>
+<tr class="even">
+<td><code>R/02_preprocess.R</code></td>
+<td>Genotype matrix cleaning, zero-variance marker removal, marker centering, and MAF calculation.</td>
+</tr>
+<tr class="odd">
+<td><code>R/03_mixed_model.R</code></td>
+<td>Mixed-model functions used to estimate variance components and obtain adjusted residuals.</td>
+</tr>
+<tr class="even">
+<td><code>R/04_tree_core.R</code></td>
+<td>Regression-tree and random-forest construction.</td>
+</tr>
+<tr class="odd">
+<td><code>R/05_mrf_fit.R</code></td>
+<td>Main SMRF fitting wrapper combining Stage 1 and Stage 2.</td>
+</tr>
+<tr class="even">
+<td><code>R/06_feature_importance.R</code></td>
+<td>Marker-level feature-importance calculation.</td>
+</tr>
+<tr class="odd">
+<td><code>R/07_permutation_tests.R</code></td>
+<td>Optional residual permutation test for global SMRF significance.</td>
+</tr>
+<tr class="even">
+<td><code>scripts/run_smrf_example.R</code></td>
+<td>Minimal example showing how to source the modules and run SMRF.</td>
+</tr>
+<tr class="odd">
+<td><code>scripts/legacy_full_smrf_workflow.R</code></td>
+<td>Earlier full workflow script retained as a manuscript-development reference.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="smrf-mathematical-formulation" class="level2" data-number="1.4">
+<h2 data-number="1.4" class="anchored" data-anchor-id="smrf-mathematical-formulation"><span class="header-section-number">1.4</span> SMRF mathematical formulation</h2>
+<p>This section summarizes the mathematical formulation implemented by the SMRF scripts. The notation follows the associated manuscript.</p>
+<section id="stage-1-linear-mixed-model-adjustment" class="level3" data-number="1.4.1">
+<h3 data-number="1.4.1" class="anchored" data-anchor-id="stage-1-linear-mixed-model-adjustment"><span class="header-section-number">1.4.1</span> Stage 1: Linear mixed model adjustment</h3>
+<p>SMRF begins by fitting an intercept-only linear mixed model to adjust the phenotype for genetic relatedness:</p>
+<p><span class="math display">\[
+\mathbf{Y} = \mathbf{1}\beta + \mathbf{g} + \boldsymbol{\varepsilon}.
+\]</span></p>
+<p>Here, <span class="math inline">\(\mathbf{Y}\in\mathbb{R}^{N}\)</span> is the vector of trait values for <span class="math inline">\(N\)</span> accessions, <span class="math inline">\(\mathbf{1}\)</span> is an <span class="math inline">\(N\)</span>-dimensional vector of ones, <span class="math inline">\(\beta\)</span> is the fixed intercept parameter, <span class="math inline">\(\mathbf{g}\)</span> is the polygenic background effect, and <span class="math inline">\(\boldsymbol{\varepsilon}\)</span> is the residual error vector.</p>
+<p>The polygenic and residual terms are modeled as:</p>
+<p><span class="math display">\[
+\mathbf{g}\sim\mathcal{N}(\mathbf{0},\sigma_g^2\mathbf{K}),
+\qquad
+\boldsymbol{\varepsilon}\sim\mathcal{N}(\mathbf{0},\sigma_\varepsilon^2\mathbf{I}),
+\]</span></p>
+<p>where <span class="math inline">\(\mathbf{K}\)</span> is the additive genetic relatedness matrix, <span class="math inline">\(\sigma_g^2\)</span> is the genetic variance component, <span class="math inline">\(\mathbf{I}\)</span> is the identity matrix, and <span class="math inline">\(\sigma_\varepsilon^2\)</span> is the residual variance component.</p>
+<p>For a given pair of variance components, the marginal variance-covariance matrix is:</p>
+<p><span class="math display">\[
+\mathbf{V}(\sigma_g^2,\sigma_\varepsilon^2)
+=
+\sigma_g^2\mathbf{K}
++
+\sigma_\varepsilon^2\mathbf{I}.
+\]</span></p>
+<p>The intercept is estimated by generalized least squares:</p>
+<p><span class="math display">\[
+\widehat{\beta}(\sigma_g^2,\sigma_\varepsilon^2)
+=
+\left(\mathbf{1}^{\top}\mathbf{V}^{-1}\mathbf{1}\right)^{-1}
+\mathbf{1}^{\top}\mathbf{V}^{-1}\mathbf{Y}.
+\]</span></p>
+<p>The profile negative log-likelihood minimized by the implementation is, up to an additive constant:</p>
+<p><span class="math display">\[
+\ell(\sigma_g^2,\sigma_\varepsilon^2)
+\propto
+\frac{1}{2}
+\left[
+\log|\mathbf{V}|
++
+\left(\mathbf{Y}-\mathbf{1}\widehat{\beta}(\sigma_g^2,\sigma_\varepsilon^2)\right)^\top
+\mathbf{V}^{-1}
+\left(\mathbf{Y}-\mathbf{1}\widehat{\beta}(\sigma_g^2,\sigma_\varepsilon^2)\right)
+\right].
+\]</span></p>
+<p>In the code, this step is implemented in <code>R/03_mixed_model.R</code>, especially through:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">optimize_parameters_robust</span>()</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">nll_guarded</span>()</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">gls_beta_and_resid</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>After estimating the variance components, SMRF constructs:</p>
+<p><span class="math display">\[
+\widehat{\mathbf{V}}
+=
+\widehat{\sigma}_g^2\mathbf{K}
++
+\widehat{\sigma}_\varepsilon^2\mathbf{I}.
+\]</span></p>
+<p>The empirical generalized least-squares estimate of the intercept is:</p>
+<p><span class="math display">\[
+\widehat{\beta}
+=
+(\mathbf{1}^\top \widehat{\mathbf{V}}^{-1}\mathbf{1})^{-1}
+\mathbf{1}^\top \widehat{\mathbf{V}}^{-1}\mathbf{Y}.
+\]</span></p>
+<p>The empirical best linear unbiased predictor of the polygenic effect is:</p>
+<p><span class="math display">\[
+\widehat{\mathbf{g}}
+=
+\widehat{\sigma}_g^2
+\mathbf{K}
+\widehat{\mathbf{V}}^{-1}
+(\mathbf{Y} - \mathbf{1}\widehat{\beta}).
+\]</span></p>
+<p>The adjusted response used in Stage 2 is:</p>
+<p><span class="math display">\[
+\mathbf{Y}_{adj}
+=
+\mathbf{Y}
+-
+\mathbf{1}\widehat{\beta}
+-
+\widehat{\mathbf{g}}.
+\]</span></p>
+<p>In the code, this adjusted response is returned as:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>stage1<span class="sc">$</span>resid</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>and is used as the response variable for the random forest.</p>
+</section>
+<section id="stage-2-random-forest-on-adjusted-residuals" class="level3" data-number="1.4.2">
+<h3 data-number="1.4.2" class="anchored" data-anchor-id="stage-2-random-forest-on-adjusted-residuals"><span class="header-section-number">1.4.2</span> Stage 2: Random forest on adjusted residuals</h3>
+<p>Let <span class="math inline">\(\mathbf{X}\in\mathbb{R}^{N\times M}\)</span> denote the genotype matrix for <span class="math inline">\(N\)</span> accessions and <span class="math inline">\(M\)</span> SNPs. In this workflow, SNPs are encoded as:</p>
+<p><span class="math display">\[
+x_{ij}\in\{-1,0,+1\},
+\]</span></p>
+<p>where <span class="math inline">\(-1\)</span> and <span class="math inline">\(+1\)</span> represent the two homozygous genotypes and <span class="math inline">\(0\)</span> represents the heterozygous genotype.</p>
+<p>At each internal node of a decision tree, SMRF evaluates SNP-threshold pairs <span class="math inline">\((j,t)\)</span>. For SNP <span class="math inline">\(j\)</span> and threshold <span class="math inline">\(t\)</span>, accession <span class="math inline">\(i\)</span> is assigned to the left child node if:</p>
+<p><span class="math display">\[
+x_{ij} \leq t,
+\]</span></p>
+<p>and to the right child node if:</p>
+<p><span class="math display">\[
+x_{ij} &gt; t.
+\]</span></p>
+<p>The split criterion minimizes the sum of within-node mean squared errors:</p>
+<p><span class="math display">\[
+\operatorname{MSE}_{\text{split}}(j,t)
+=
+\operatorname{MSE}(\mathbf{Y}_{adj,L})
++
+\operatorname{MSE}(\mathbf{Y}_{adj,R}).
+\]</span></p>
+<p>The left-node mean squared error is:</p>
+<p><span class="math display">\[
+\operatorname{MSE}(\mathbf{Y}_{adj,L})
+=
+\frac{1}{N_L}
+\sum_{i\in L}
+\left(Y_{adj_i}-\bar{Y}_{adj,L}\right)^2.
+\]</span></p>
+<p>The right-node mean squared error is:</p>
+<p><span class="math display">\[
+\operatorname{MSE}(\mathbf{Y}_{adj,R})
+=
+\frac{1}{N_R}
+\sum_{i\in R}
+\left(Y_{adj_i}-\bar{Y}_{adj,R}\right)^2.
+\]</span></p>
+<p>Here, <span class="math inline">\(\mathbf{Y}_{adj,L}\)</span> and <span class="math inline">\(\mathbf{Y}_{adj,R}\)</span> are the adjusted response values assigned to the left and right child nodes, respectively; <span class="math inline">\(N_L\)</span> and <span class="math inline">\(N_R\)</span> are the corresponding node sizes; and <span class="math inline">\(\bar{Y}_{adj,L}\)</span> and <span class="math inline">\(\bar{Y}_{adj,R}\)</span> are the node-specific adjusted-response means.</p>
+<p>In the code, this split search is implemented in:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">split_criterion</span>()</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">build_tree</span>()</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">fit_random_forest</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>from <code>R/04_tree_core.R</code>.</p>
+</section>
+<section id="tree-and-forest-prediction" class="level3" data-number="1.4.3">
+<h3 data-number="1.4.3" class="anchored" data-anchor-id="tree-and-forest-prediction"><span class="header-section-number">1.4.3</span> Tree and forest prediction</h3>
+<p>For a given tree <span class="math inline">\(u\)</span>, accession <span class="math inline">\(i\)</span> is routed through SNP-based splits until it reaches a terminal leaf node <span class="math inline">\(\ell_u(i)\)</span>. The prediction from tree <span class="math inline">\(u\)</span> is the mean adjusted response among the training accessions in that terminal node:</p>
+<p><span class="math display">\[
+\widehat{Y}_{RF,i}^{(u)}
+=
+\frac{1}{N_{\ell_u(i)}}
+\sum_{k\in \ell_u(i)} Y_{adj,k}.
+\]</span></p>
+<p>The final random forest prediction is the average across <span class="math inline">\(T\)</span> trees:</p>
+<p><span class="math display">\[
+\widehat{Y}_{RF,i}
+=
+\frac{1}{T}
+\sum_{u=1}^{T}
+\widehat{Y}_{RF,i}^{(u)}.
+\]</span></p>
+<p>In the code, these steps correspond to:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">predict_tree</span>()</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">predict_forest</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="feature-importance" class="level3" data-number="1.4.4">
+<h3 data-number="1.4.4" class="anchored" data-anchor-id="feature-importance"><span class="header-section-number">1.4.4</span> Feature importance</h3>
+<p>The main marker-level output from SMRF is feature importance. For SNP <span class="math inline">\(j\)</span>, feature importance records how often the SNP contributes to internal splitting decisions across the forest.</p>
+<p>Let <span class="math inline">\(\mathcal{V}_u\)</span> denote the set of internal nodes in tree <span class="math inline">\(u\)</span>, and let <span class="math inline">\(s(v)\)</span> denote the SNP selected at node <span class="math inline">\(v\)</span>. The feature-importance score for SNP <span class="math inline">\(j\)</span> is:</p>
+<p><span class="math display">\[
+\operatorname{Imp}(j)
+=
+\frac{1}{T}
+\sum_{u=1}^{T}
+\sum_{v\in\mathcal{V}_u}
+\mathbb{I}\{s(v)=j\}.
+\]</span></p>
+<p>Larger values of <span class="math inline">\(\operatorname{Imp}(j)\)</span> indicate that SNP <span class="math inline">\(j\)</span> was more frequently selected to partition accessions in a way that reduced within-node MSE for <span class="math inline">\(\mathbf{Y}_{adj}\)</span>.</p>
+<p>In the code, feature importance is calculated with:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">calculate_feature_importance</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>from <code>R/06_feature_importance.R</code>.</p>
+<p>In the manuscript workflow, SMRF localization is defined as:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>feature_importance <span class="sc">&gt;</span> <span class="dv">0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="global-residual-permutation-test" class="level3" data-number="1.4.5">
+<h3 data-number="1.4.5" class="anchored" data-anchor-id="global-residual-permutation-test"><span class="header-section-number">1.4.5</span> Global residual permutation test</h3>
+<p>The SMRF permutation test evaluates whether SNPs prioritized by SMRF explain predictive signal in the adjusted response <span class="math inline">\(\mathbf{Y}_{adj}\)</span>.</p>
+<p>The hypotheses are:</p>
+<p><span class="math display">\[
+H_0:
+\text{The SNPs selected by SMRF do not explain predictive signal in } \mathbf{Y}_{adj},
+\]</span></p>
+<p><span class="math display">\[
+H_a:
+\text{The SNPs selected by SMRF explain predictive signal in } \mathbf{Y}_{adj}.
+\]</span></p>
+<p>Rejecting <span class="math inline">\(H_0\)</span> indicates that the selected SNPs provide evidence of genotype-phenotype signal in the adjusted response.</p>
+<p>The observed test statistic is:</p>
+<p><span class="math display">\[
+T_{\mathrm{obs}}
+=
+\operatorname{MSE}_{\mathrm{Null}}
+-
+\operatorname{MSE}_{\mathrm{Full}}.
+\]</span></p>
+<p>The null-model MSE is calculated as:</p>
+<p><span class="math display">\[
+\operatorname{MSE}_{\mathrm{Null}}
+=
+\frac{1}{N_{\mathrm{test}}}
+\sum_{i\in \mathrm{test}}
+Y_{adj_i}^2.
+\]</span></p>
+<p>The full-model MSE is calculated as:</p>
+<p><span class="math display">\[
+\operatorname{MSE}_{\mathrm{Full}}
+=
+\frac{1}{N_{\mathrm{test}}}
+\sum_{i\in \mathrm{test}}
+\left(
+Y_{adj_i}
+-
+\widehat{Y}_{RF,i}
+\right)^2.
+\]</span></p>
+<p>For each permutation <span class="math inline">\(b\)</span>, the adjusted response is permuted, Stage 2 is refit, and a permuted statistic <span class="math inline">\(T^{(b)}\)</span> is calculated. The empirical P-value is:</p>
+<p><span class="math display">\[
+p_{\mathrm{emp}}
+=
+\frac{
+1+
+\sum_{b=1}^{B}
+\mathbb{I}
+\left(
+T^{(b)}\geq T_{\mathrm{obs}}
+\right)
+}
+{B+1}.
+\]</span></p>
+<p>In the code, this test is implemented in:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">residual_perm_test</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>from <code>R/07_permutation_tests.R</code>.</p>
+<p>The permutation test is global: it evaluates the collective predictive signal of the SNPs prioritized by SMRF, not marker-specific significance for each SNP.</p>
+</section>
+<section id="genome-wide-feature-importance-visualization" class="level3" data-number="1.4.6">
+<h3 data-number="1.4.6" class="anchored" data-anchor-id="genome-wide-feature-importance-visualization"><span class="header-section-number">1.4.6</span> Genome-Wide Feature Importance visualization</h3>
+<p>Genome-Wide Feature Importance, or Genome-WiFi, plots display <span class="math inline">\(\operatorname{Imp}(j)\)</span> across physical genomic position. These plots are analogous in layout to Manhattan-style visualizations, but the y-axis represents SMRF feature importance rather than marker-specific test significance.</p>
+<p>Genome-WiFi plots are exploratory prioritization tools. They help identify genomic regions where SNPs repeatedly contribute to random-forest splitting decisions after mixed-model adjustment.</p>
+</section>
+</section>
+<section id="required-input-files" class="level2" data-number="1.5">
+<h2 data-number="1.5" class="anchored" data-anchor-id="required-input-files"><span class="header-section-number">1.5</span> Required input files</h2>
+<p>SMRF requires three main objects:</p>
+<ol type="1">
+<li><code>X</code>: an individual-by-marker genotype matrix;</li>
+<li><code>y</code>: a numeric phenotype vector;</li>
+<li><code>K</code>: an individual-by-individual kinship or relationship matrix.</li>
+</ol>
+<p>The genotype matrix should use numeric allele coding. In the manuscript workflow, SNPs are encoded as:</p>
+<pre class="text"><code>-1 = homozygote for one allele
+ 0 = heterozygote
++1 = homozygote for the alternative allele</code></pre>
+<p>A minimal SMRF input object can be saved as:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>smrf_input <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">X =</span> X,</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">y =</span> y,</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">K =</span> K,</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">marker_names =</span> <span class="fu">colnames</span>(X)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(smrf_input, <span class="st">"data/example_smrf_inputs.rds"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="step-1-normalize-ids-and-prepare-inputs" class="level2" data-number="1.6">
+<h2 data-number="1.6" class="anchored" data-anchor-id="step-1-normalize-ids-and-prepare-inputs"><span class="header-section-number">1.6</span> Step 1: Normalize IDs and prepare inputs</h2>
+<p>The first step is to make sure phenotype, genotype, and kinship files use the same sample identifiers.</p>
+<p>The function <code>norm_ids()</code> standardizes individual IDs by removing unwanted characters, trimming whitespace, and replacing problematic characters.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/01_io_utils.R"</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>sample_ids <span class="ot">&lt;-</span> <span class="fu">norm_ids</span>(sample_ids)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>If genotype calls are stored as nucleotide or IUPAC codes, they can be converted to numeric allele coding using:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">convert_nucleotides_to_alleles</span>(</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">X_all_raw =</span> raw_genotype_matrix,</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">snp_alleles_vec =</span> snp_alleles</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Kinship matrices stored as lower-triangular files can be read using:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>K <span class="ot">&lt;-</span> <span class="fu">read_lower_triangle_matrix_ids</span>(</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">file_path =</span> <span class="st">"data/kinship_matrix.rel"</span>,</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">ids =</span> sample_ids</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="step-2-preprocess-the-genotype-matrix" class="level2" data-number="1.7">
+<h2 data-number="1.7" class="anchored" data-anchor-id="step-2-preprocess-the-genotype-matrix"><span class="header-section-number">1.7</span> Step 2: Preprocess the genotype matrix</h2>
+<p>Before fitting SMRF, the genotype matrix is cleaned and centered.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/02_preprocess.R"</span>)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>X_clean <span class="ot">&lt;-</span> <span class="fu">sanitize_X</span>(X)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>This step converts the genotype matrix to numeric form, replaces non-finite values, removes zero-variance SNP columns, and centers markers.</p>
+<p>Minor allele frequencies can be calculated with:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>maf <span class="ot">&lt;-</span> <span class="fu">compute_maf</span>(X)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="step-3-stage-1-mixed-model-adjustment" class="level2" data-number="1.8">
+<h2 data-number="1.8" class="anchored" data-anchor-id="step-3-stage-1-mixed-model-adjustment"><span class="header-section-number">1.8</span> Step 3: Stage 1 mixed-model adjustment</h2>
+<p>The Stage 1 model is:</p>
+<p><span class="math display">\[
+\mathbf{Y} = \mathbf{1}\beta + \mathbf{g} + \boldsymbol{\varepsilon}.
+\]</span></p>
+<p>Here, <span class="math inline">\(\mathbf{g}\)</span> represents the polygenic background effect modeled using the kinship matrix <span class="math inline">\(\mathbf{K}\)</span>.</p>
+<p>The mixed-model functions are stored in:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/03_mixed_model.R"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Variance components are estimated using:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>pars <span class="ot">&lt;-</span> <span class="fu">optimize_parameters_robust</span>(</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">y =</span> y,</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">X =</span> <span class="cn">NULL</span>,</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">K =</span> K</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>sigma_g <span class="ot">&lt;-</span> pars[<span class="dv">1</span>]</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>sigma_e <span class="ot">&lt;-</span> pars[<span class="dv">2</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Then the model obtains the intercept estimate, predicted polygenic effect, and adjusted residuals:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>Xf <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">1</span>, <span class="at">nrow =</span> <span class="fu">length</span>(y), <span class="at">ncol =</span> <span class="dv">1</span>)</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>stage1 <span class="ot">&lt;-</span> <span class="fu">gls_beta_and_resid</span>(</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">y =</span> y,</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">Xf =</span> Xf,</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">K =</span> K,</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">sigma_g =</span> sigma_g,</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">sigma_e =</span> sigma_e</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>Y_adj <span class="ot">&lt;-</span> stage1<span class="sc">$</span>resid</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>These adjusted residuals are the response variable used in Stage 2.</p>
+</section>
+<section id="step-4-stage-2-random-forest" class="level2" data-number="1.9">
+<h2 data-number="1.9" class="anchored" data-anchor-id="step-4-stage-2-random-forest"><span class="header-section-number">1.9</span> Step 4: Stage 2 random forest</h2>
+<p>Stage 2 trains a random forest on the adjusted response.</p>
+<p>The tree and forest functions are stored in:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/04_tree_core.R"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>A forest can be trained using:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>trees <span class="ot">&lt;-</span> <span class="fu">fit_random_forest</span>(</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">X =</span> X_clean,</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">y =</span> Y_adj,</span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">n_estimators =</span> <span class="dv">100</span>,</span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">max_depth =</span> <span class="dv">10</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Each tree is built by recursively selecting SNP-threshold splits that minimize within-node mean squared error.</p>
+</section>
+<section id="step-5-fit-smrf-using-the-wrapper-function" class="level2" data-number="1.10">
+<h2 data-number="1.10" class="anchored" data-anchor-id="step-5-fit-smrf-using-the-wrapper-function"><span class="header-section-number">1.10</span> Step 5: Fit SMRF using the wrapper function</h2>
+<p>The main user-facing function is:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/05_mrf_fit.R"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Run SMRF with:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">fit_mixed_random_forest</span>(</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">X =</span> <span class="fu">as.matrix</span>(X),</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">y =</span> <span class="fu">as.numeric</span>(y),</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">K =</span> <span class="fu">as.matrix</span>(K),</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">n_estimators =</span> <span class="dv">100</span>,</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">max_depth =</span> <span class="dv">10</span></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>This function performs both stages:</p>
+<ol type="1">
+<li>estimates variance components and obtains adjusted residuals;</li>
+<li>trains the random forest on the adjusted residuals.</li>
+</ol>
+</section>
+<section id="step-6-extract-marker-level-feature-importance" class="level2" data-number="1.11">
+<h2 data-number="1.11" class="anchored" data-anchor-id="step-6-extract-marker-level-feature-importance"><span class="header-section-number">1.11</span> Step 6: Extract marker-level feature importance</h2>
+<p>After fitting SMRF, feature importance is calculated with:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/06_feature_importance.R"</span>)</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>fi <span class="ot">&lt;-</span> <span class="fu">calculate_feature_importance</span>(</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">trees =</span> fit<span class="sc">$</span>trees,</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">n_features =</span> <span class="fu">ncol</span>(X)</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The feature-importance table can be saved as:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(data.table)</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>feature_importance <span class="ot">&lt;-</span> <span class="fu">data.table</span>(</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">marker =</span> <span class="fu">colnames</span>(X),</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">feature_importance =</span> <span class="fu">as.numeric</span>(fi)</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>feature_importance <span class="ot">&lt;-</span> feature_importance[<span class="fu">order</span>(<span class="sc">-</span>feature_importance)]</span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a><span class="fu">fwrite</span>(</span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>  feature_importance,</span>
+<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a>  <span class="st">"outputs/example_feature_importance.csv"</span></span>
+<span id="cb25-13"><a href="#cb25-13" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Markers with nonzero feature importance are interpreted as SMRF-localized markers:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>smrf_hits <span class="ot">&lt;-</span> feature_importance[feature_importance <span class="sc">&gt;</span> <span class="dv">0</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="step-7-run-the-example-script" class="level2" data-number="1.12">
+<h2 data-number="1.12" class="anchored" data-anchor-id="step-7-run-the-example-script"><span class="header-section-number">1.12</span> Step 7: Run the example script</h2>
+<p>The repository includes a minimal example script:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="ex">Rscript</span> scripts/run_smrf_example.R</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The script expects an input object at:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="ex">data/example_smrf_inputs.rds</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The object should contain:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">list</span>(</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">X =</span> X,</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">y =</span> y,</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">K =</span> K,</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">marker_names =</span> <span class="fu">colnames</span>(X)</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The expected output is:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="ex">outputs/example_feature_importance.csv</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="step-8-optional-residual-permutation-test" class="level2" data-number="1.13">
+<h2 data-number="1.13" class="anchored" data-anchor-id="step-8-optional-residual-permutation-test"><span class="header-section-number">1.13</span> Step 8: Optional residual permutation test</h2>
+<p>SMRF statistical significance is assessed using a global residual permutation test.</p>
+<p>The permutation functions are stored in:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"R/07_permutation_tests.R"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Run the test with:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>res <span class="ot">&lt;-</span> <span class="fu">residual_perm_test</span>(</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">y =</span> y,</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">X =</span> X,</span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">K =</span> K,</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">B =</span> <span class="dv">100</span>,</span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">test_frac =</span> <span class="fl">0.30</span>,</span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">rf_trees =</span> <span class="dv">50</span>,</span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">min_node_size =</span> <span class="dv">1</span>,</span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">seed =</span> <span class="dv">123</span>,</span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">save_plots =</span> <span class="cn">TRUE</span></span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The test statistic is:</p>
+<p><span class="math display">\[
+T_{\mathrm{obs}}
+=
+\operatorname{MSE}_{\mathrm{Null}}
+-
+\operatorname{MSE}_{\mathrm{Full}}.
+\]</span></p>
+<p>The empirical P-value is calculated as:</p>
+<p><span class="math display">\[
+p_{\mathrm{emp}}
+=
+\frac{
+1+
+\sum_{b=1}^{B}
+\mathbb{I}
+\left(
+T^{(b)}\geq T_{\mathrm{obs}}
+\right)
+}
+{B+1}.
+\]</span></p>
+<p>The permutation test evaluates whether the SNPs prioritized by SMRF explain predictive signal in the adjusted response beyond what is expected under the null.</p>
+</section>
+<section id="step-9-plot-genome-wide-feature-importance" class="level2" data-number="1.14">
+<h2 data-number="1.14" class="anchored" data-anchor-id="step-9-plot-genome-wide-feature-importance"><span class="header-section-number">1.14</span> Step 9: Plot Genome-Wide Feature Importance</h2>
+<p>Genome-Wide Feature Importance, or Genome-WiFi, plots display SMRF feature importance across physical genomic position.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(data.table)</span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>fi <span class="ot">&lt;-</span> <span class="fu">fread</span>(<span class="st">"outputs/example_feature_importance.csv"</span>)</span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>fi[, chromosome <span class="sc">:</span><span class="er">=</span> <span class="fu">sub</span>(<span class="st">"^S([0-9]+)_.*"</span>, <span class="st">"</span><span class="sc">\\</span><span class="st">1"</span>, marker)]</span>
+<span id="cb33-7"><a href="#cb33-7" aria-hidden="true" tabindex="-1"></a>fi[, position <span class="sc">:</span><span class="er">=</span> <span class="fu">as.numeric</span>(<span class="fu">sub</span>(<span class="st">"^S[0-9]+_([0-9]+)$"</span>, <span class="st">"</span><span class="sc">\\</span><span class="st">1"</span>, marker))]</span>
+<span id="cb33-8"><a href="#cb33-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-9"><a href="#cb33-9" aria-hidden="true" tabindex="-1"></a>chr_info <span class="ot">&lt;-</span> fi[</span>
+<span id="cb33-10"><a href="#cb33-10" aria-hidden="true" tabindex="-1"></a>  ,</span>
+<span id="cb33-11"><a href="#cb33-11" aria-hidden="true" tabindex="-1"></a>  .(<span class="at">chr_len =</span> <span class="fu">max</span>(position, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)),</span>
+<span id="cb33-12"><a href="#cb33-12" aria-hidden="true" tabindex="-1"></a>  by <span class="ot">=</span> chromosome</span>
+<span id="cb33-13"><a href="#cb33-13" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb33-14"><a href="#cb33-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-15"><a href="#cb33-15" aria-hidden="true" tabindex="-1"></a>chr_info[, chr_num <span class="sc">:</span><span class="er">=</span> <span class="fu">as.integer</span>(chromosome)]</span>
+<span id="cb33-16"><a href="#cb33-16" aria-hidden="true" tabindex="-1"></a><span class="fu">setorder</span>(chr_info, chr_num)</span>
+<span id="cb33-17"><a href="#cb33-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-18"><a href="#cb33-18" aria-hidden="true" tabindex="-1"></a>chr_info[, offset <span class="sc">:</span><span class="er">=</span> <span class="fu">shift</span>(<span class="fu">cumsum</span>(chr_len), <span class="at">fill =</span> <span class="dv">0</span>)]</span>
+<span id="cb33-19"><a href="#cb33-19" aria-hidden="true" tabindex="-1"></a>chr_info[, chr_mid <span class="sc">:</span><span class="er">=</span> offset <span class="sc">+</span> chr_len <span class="sc">/</span> <span class="dv">2</span>]</span>
+<span id="cb33-20"><a href="#cb33-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-21"><a href="#cb33-21" aria-hidden="true" tabindex="-1"></a>fi <span class="ot">&lt;-</span> <span class="fu">merge</span>(fi, chr_info[, .(chromosome, offset)], <span class="at">by =</span> <span class="st">"chromosome"</span>)</span>
+<span id="cb33-22"><a href="#cb33-22" aria-hidden="true" tabindex="-1"></a>fi[, pos_cum <span class="sc">:</span><span class="er">=</span> position <span class="sc">+</span> offset]</span>
+<span id="cb33-23"><a href="#cb33-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-24"><a href="#cb33-24" aria-hidden="true" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(fi, <span class="fu">aes</span>(<span class="at">x =</span> pos_cum, <span class="at">y =</span> feature_importance)) <span class="sc">+</span></span>
+<span id="cb33-25"><a href="#cb33-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">0.7</span>, <span class="at">alpha =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb33-26"><a href="#cb33-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(</span>
+<span id="cb33-27"><a href="#cb33-27" aria-hidden="true" tabindex="-1"></a>    <span class="at">breaks =</span> chr_info<span class="sc">$</span>chr_mid,</span>
+<span id="cb33-28"><a href="#cb33-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">labels =</span> chr_info<span class="sc">$</span>chromosome</span>
+<span id="cb33-29"><a href="#cb33-29" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb33-30"><a href="#cb33-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_classic</span>(<span class="at">base_size =</span> <span class="dv">14</span>) <span class="sc">+</span></span>
+<span id="cb33-31"><a href="#cb33-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb33-32"><a href="#cb33-32" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">"Chromosome"</span>,</span>
+<span id="cb33-33"><a href="#cb33-33" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="st">"Feature importance"</span></span>
+<span id="cb33-34"><a href="#cb33-34" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb33-35"><a href="#cb33-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb33-36"><a href="#cb33-36" aria-hidden="true" tabindex="-1"></a><span class="fu">ggsave</span>(<span class="st">"outputs/genome_wifi.pdf"</span>, p, <span class="at">width =</span> <span class="dv">10</span>, <span class="at">height =</span> <span class="dv">4</span>)</span>
+<span id="cb33-37"><a href="#cb33-37" aria-hidden="true" tabindex="-1"></a><span class="fu">ggsave</span>(<span class="st">"outputs/genome_wifi.png"</span>, p, <span class="at">width =</span> <span class="dv">10</span>, <span class="at">height =</span> <span class="dv">4</span>, <span class="at">dpi =</span> <span class="dv">600</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="recommended-outputs" class="level2" data-number="1.15">
+<h2 data-number="1.15" class="anchored" data-anchor-id="recommended-outputs"><span class="header-section-number">1.15</span> Recommended outputs</h2>
+<p>For each SMRF analysis, save:</p>
+<pre class="text"><code>feature_importance.csv
+smrf_nonzero_markers.csv
+permutation_summary.csv
+permutation_distribution.csv
+genome_wifi.pdf
+genome_wifi.png</code></pre>
+<p>Vector PDFs are recommended for manuscript preparation and editing in Illustrator.</p>
+</section>
+<section id="relation-to-the-manuscript" class="level2" data-number="1.16">
+<h2 data-number="1.16" class="anchored" data-anchor-id="relation-to-the-manuscript"><span class="header-section-number">1.16</span> Relation to the manuscript</h2>
+<p>This repository provides the SMRF-only workflow associated with the manuscript. The manuscript uses SMRF to evaluate simulated quantitative trait architectures in cassava and maize/Ames panels, including additive, dominance, epistatic, and combined architectures.</p>
+<p>The LMM described here is the internal mixed-model adjustment used by SMRF to account for genetic relatedness. This companion tutorial does not describe the external single-marker benchmark analyses.</p>
+<p>This repository is intended for users who want to understand and run the SMRF method. The large simulation datasets and full manuscript results are archived separately in Figshare.</p>
+</section>
+<section id="relation-to-the-data-release" class="level2" data-number="1.17">
+<h2 data-number="1.17" class="anchored" data-anchor-id="relation-to-the-data-release"><span class="header-section-number">1.17</span> Relation to the data release</h2>
+<p>The full data release includes cassava and maize/Ames simulation inputs, QTN files, phenotype files, LD-window inputs, SMRF outputs, permutation outputs when available, metadata, file manifests, and checksums.</p>
+<p>This GitHub repository stores only code, documentation, and small example files. Large genotype and simulation-output archives should be downloaded from the associated Figshare repository.</p>
+</section>
+<section id="citation" class="level2" data-number="1.18">
+<h2 data-number="1.18" class="anchored" data-anchor-id="citation"><span class="header-section-number">1.18</span> Citation</h2>
+<p>Please cite the associated SMRF manuscript and archived dataset when using this workflow.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

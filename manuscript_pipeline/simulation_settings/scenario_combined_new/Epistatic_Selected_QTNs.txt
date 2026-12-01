@@ -1,0 +1,9 @@
+rep	QTN	type	trait	snp	allele	chr	pos	cm
+1	1	Pleiotropic	trait_1	S5_188901352	T	5	188901352	NA
+1	1	Pleiotropic	trait_1	S5_160925630	G	5	160925630	NA
+1	2	trait_specific	trait_1	S9_74593244	A	9	74593244	NA
+1	2	trait_specific	trait_1	S8_142370313	C	8	142370313	NA
+1	1	Pleiotropic	trait_2	S5_188901352	T	5	188901352	NA
+1	1	Pleiotropic	trait_2	S5_160925630	G	5	160925630	NA
+1	2	trait_specific	trait_2	S1_282794745	A	1	282794745	NA
+1	2	trait_specific	trait_2	S9_61419928	G	9	61419928	NA

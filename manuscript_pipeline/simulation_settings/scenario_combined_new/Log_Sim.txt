@@ -1,0 +1,70 @@
+Simulation of a Partially Pleiotropic Genetic Architecture with Additive, Dominance and Epistatic Effects 
+
+SIMULATION PARAMETERS: 
+
+
+Master Seed: 1388 
+
+Number of traits: 2
+Number of pleiotropic additive QTNs: 1
+Number of trait specific additive QTNs: 1, 1
+Number of pleiotropic dominant QTNs: 1
+Number of trait specific dominant QTNs: 1, 1
+Number of pleiotropic epistatic QTNs: 1
+Number of trait specific epistatic QTNs: 1, 1
+Replicating set of QTNs at each simulation (vary_QTN):  FALSE
+Additive genetic effects:
+$Trait_1
+[1] 0.2 0.1
+
+$Trait_2
+[1] 0.2 0.1
+
+
+Dominance genetic effects:
+$Trait_1
+[1] 0.2 0.1
+
+$Trait_2
+[1] 0.2 0.1
+
+
+Epistatic genetic effects:
+$Trait_1
+[1] 0.150 0.075
+
+$Trait_2
+[1] 0.150 0.075
+
+
+Output file format: 'multi-file'
+
+
+DIAGNOSTICS:
+
+
+Population Heritability:
+     Trait_1 Trait_2
+[1,]     0.3     0.3
+
+Sample heritability (Average of 100  replications): 
+       Trait_1   Trait_2
+[1,] 0.2996216 0.2998022
+
+Sample Genetic Correlation 
+          Trait_1   Trait_2
+Trait_1 1.0000000 0.6219123
+Trait_2 0.6219123 1.0000000
+
+Population Residual Correlation 
+        Trait_1 Trait_2
+Trait_1       1       0
+Trait_2       0       1
+
+Sample Residual Correlation 
+        Trait_1 Trait_2
+Trait_1       1       0
+Trait_2       0       1
+
+
+Results are saved at: ~/Documents/analysis_phd/permuta_data/MRF_scripts_complete/simulation/new_scenarios/scenario_combined_new

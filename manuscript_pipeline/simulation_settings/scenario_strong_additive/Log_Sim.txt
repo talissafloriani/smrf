@@ -1,0 +1,27 @@
+Simulation of a Single Trait Genetic Architecture with Additive Effects
+
+SIMULATION PARAMETERS: 
+
+
+Master Seed: 12345 
+
+Number of traits: 1
+Number of additive QTNs: 2
+Replicating set of QTNs at each simulation (vary_QTN):  FALSE
+Additive genetic effect:
+$Trait_1
+[1] 0.80 0.64
+
+
+Output file format: 'multi-file'
+
+
+DIAGNOSTICS:
+
+
+Population Heritability: 0.99
+Sample heritability (Average of 100  replications): 
+[1] 0.989811
+
+
+Results are saved at: ~/Documents/analysis_phd/permuta_data/MRF_scripts_complete/simulation/good_scenario_AMES_panel

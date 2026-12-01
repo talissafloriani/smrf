@@ -1,0 +1,27 @@
+Simulation of a Single Trait Genetic Architecture with Epistatic Effects 
+
+SIMULATION PARAMETERS: 
+
+
+Master Seed: 1388 
+
+Number of traits: 1
+Number of epistatic QTNs: 4
+Replicating set of QTNs at each simulation (vary_QTN):  FALSE
+Epistatic genetic effect:
+$Trait_1
+[1] 0.5000 0.2500 0.1250 0.0625
+
+
+Output file format: 'multi-file'
+
+
+DIAGNOSTICS:
+
+
+Population Heritability: 0.6
+Sample heritability (Average of 100  replications): 
+[1] 0.6037326
+
+
+Results are saved at: ~/Documents/analysis_phd/permuta_data/MRF_scripts_complete/simulation/scenario_epistasis

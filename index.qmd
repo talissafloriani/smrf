@@ -1,0 +1,783 @@
+---
+title: "SMRF: Statistical-genomics Mixed Random Forest"
+subtitle: "A machine-learning workflow for genome-wide genotype–phenotype analysis"
+author: "Talissa Floriani"
+date: "2026-09-06"
+execute:
+  eval: false
+  echo: true
+---
+
+::: {.hero}
+# SMRF: Statistical-genomics Mixed Random Forest
+
+**SMRF** is a machine-learning framework for analyzing genome-wide marker data while accounting for genetic relatedness among individuals.
+
+This page documents the SMRF workflow used in the associated manuscript: input preparation, mixed-model adjustment, random forest fitting, marker-level feature importance, optional residual permutation testing, and Genome-Wide Feature Importance visualization.
+:::
+
+## Overview
+
+Many genome-wide association analyses in crop species are based on single-marker additive models. These models are useful when causal loci have additive effects that are well tagged by nearby markers, but they are less flexible for genetic architectures involving rare variants, dominance, epistasis, or multi-locus signal.
+
+SMRF was developed to provide a complementary machine-learning approach for genome-wide genotype–phenotype analysis. The method first adjusts the trait for genetic relatedness using an intercept-only linear mixed model. It then trains a random forest on the adjusted trait values using genome-wide SNP markers as predictors.
+
+The workflow has two main stages:
+
+::: {.workflow-card}
+**Stage 1: Mixed-model adjustment**  
+Fit an intercept-only linear mixed model using the kinship matrix to adjust the phenotype for genetic relatedness and polygenic background effects.
+:::
+
+::: {.workflow-card}
+**Stage 2: Random forest modeling**  
+Train a random forest on the adjusted response using genome-wide SNP markers as predictors.
+:::
+
+The main marker-level output is **feature importance**, which is used to prioritize genomic regions.
+
+::: {.callout-box}
+In this workflow, SMRF localization is based on nonzero feature importance:
+
+```r
+feature_importance > 0
+```
+
+SMRF localization and SMRF statistical significance should be interpreted separately. Formal global significance requires an empirical permutation test.
+:::
+
+## Repository structure
+
+This repository is organized as:
+
+```bash
+SMRF/
+├── README.md
+├── index.qmd
+├── styles.scss
+├── _quarto.yml
+├── docs/
+├── R/
+│   ├── 01_io_utils.R
+│   ├── 02_preprocess.R
+│   ├── 03_mixed_model.R
+│   ├── 04_tree_core.R
+│   ├── 05_mrf_fit.R
+│   ├── 06_feature_importance.R
+│   └── 07_permutation_tests.R
+├── scripts/
+│   ├── run_smrf_example.R
+│   └── legacy_full_smrf_workflow.R
+├── data/
+└── outputs/
+```
+
+Large cassava and maize/Ames datasets are archived separately in Figshare and are not stored in this GitHub repository.
+
+## How the scripts map to the SMRF workflow
+
+| Script | Purpose |
+|---|---|
+| `R/01_io_utils.R` | Input/output utilities, sample ID normalization, genotype recoding, and kinship-matrix reading. |
+| `R/02_preprocess.R` | Genotype matrix cleaning, zero-variance marker removal, marker centering, and MAF calculation. |
+| `R/03_mixed_model.R` | Mixed-model functions used to estimate variance components and obtain adjusted residuals. |
+| `R/04_tree_core.R` | Regression-tree and random-forest construction. |
+| `R/05_mrf_fit.R` | Main SMRF fitting wrapper combining Stage 1 and Stage 2. |
+| `R/06_feature_importance.R` | Marker-level feature-importance calculation. |
+| `R/07_permutation_tests.R` | Optional residual permutation test for global SMRF significance. |
+| `scripts/run_smrf_example.R` | Minimal example showing how to source the modules and run SMRF. |
+| `scripts/legacy_full_smrf_workflow.R` | Earlier full workflow script retained as a manuscript-development reference. |
+
+## SMRF mathematical formulation
+
+This section summarizes the mathematical formulation implemented by the SMRF scripts. The notation follows the associated manuscript.
+
+### Stage 1: Linear mixed model adjustment
+
+SMRF begins by fitting an intercept-only linear mixed model to adjust the phenotype for genetic relatedness:
+
+$$
+\mathbf{Y} = \mathbf{1}\beta + \mathbf{g} + \boldsymbol{\varepsilon}.
+$$
+
+Here, $\mathbf{Y}\in\mathbb{R}^{N}$ is the vector of trait values for $N$ accessions, $\mathbf{1}$ is an $N$-dimensional vector of ones, $\beta$ is the fixed intercept parameter, $\mathbf{g}$ is the polygenic background effect, and $\boldsymbol{\varepsilon}$ is the residual error vector.
+
+The polygenic and residual terms are modeled as:
+
+$$
+\mathbf{g}\sim\mathcal{N}(\mathbf{0},\sigma_g^2\mathbf{K}),
+\qquad
+\boldsymbol{\varepsilon}\sim\mathcal{N}(\mathbf{0},\sigma_\varepsilon^2\mathbf{I}),
+$$
+
+where $\mathbf{K}$ is the additive genetic relatedness matrix, $\sigma_g^2$ is the genetic variance component, $\mathbf{I}$ is the identity matrix, and $\sigma_\varepsilon^2$ is the residual variance component.
+
+For a given pair of variance components, the marginal variance-covariance matrix is:
+
+$$
+\mathbf{V}(\sigma_g^2,\sigma_\varepsilon^2)
+=
+\sigma_g^2\mathbf{K}
++
+\sigma_\varepsilon^2\mathbf{I}.
+$$
+
+The intercept is estimated by generalized least squares:
+
+$$
+\widehat{\beta}(\sigma_g^2,\sigma_\varepsilon^2)
+=
+\left(\mathbf{1}^{\top}\mathbf{V}^{-1}\mathbf{1}\right)^{-1}
+\mathbf{1}^{\top}\mathbf{V}^{-1}\mathbf{Y}.
+$$
+
+The profile negative log-likelihood minimized by the implementation is, up to an additive constant:
+
+$$
+\ell(\sigma_g^2,\sigma_\varepsilon^2)
+\propto
+\frac{1}{2}
+\left[
+\log|\mathbf{V}|
++
+\left(\mathbf{Y}-\mathbf{1}\widehat{\beta}(\sigma_g^2,\sigma_\varepsilon^2)\right)^\top
+\mathbf{V}^{-1}
+\left(\mathbf{Y}-\mathbf{1}\widehat{\beta}(\sigma_g^2,\sigma_\varepsilon^2)\right)
+\right].
+$$
+
+In the code, this step is implemented in `R/03_mixed_model.R`, especially through:
+
+```r
+optimize_parameters_robust()
+nll_guarded()
+gls_beta_and_resid()
+```
+
+After estimating the variance components, SMRF constructs:
+
+$$
+\widehat{\mathbf{V}}
+=
+\widehat{\sigma}_g^2\mathbf{K}
++
+\widehat{\sigma}_\varepsilon^2\mathbf{I}.
+$$
+
+The empirical generalized least-squares estimate of the intercept is:
+
+$$
+\widehat{\beta}
+=
+(\mathbf{1}^\top \widehat{\mathbf{V}}^{-1}\mathbf{1})^{-1}
+\mathbf{1}^\top \widehat{\mathbf{V}}^{-1}\mathbf{Y}.
+$$
+
+The empirical best linear unbiased predictor of the polygenic effect is:
+
+$$
+\widehat{\mathbf{g}}
+=
+\widehat{\sigma}_g^2
+\mathbf{K}
+\widehat{\mathbf{V}}^{-1}
+(\mathbf{Y} - \mathbf{1}\widehat{\beta}).
+$$
+
+The adjusted response used in Stage 2 is:
+
+$$
+\mathbf{Y}_{adj}
+=
+\mathbf{Y}
+-
+\mathbf{1}\widehat{\beta}
+-
+\widehat{\mathbf{g}}.
+$$
+
+In the code, this adjusted response is returned as:
+
+```r
+stage1$resid
+```
+
+and is used as the response variable for the random forest.
+
+### Stage 2: Random forest on adjusted residuals
+
+Let $\mathbf{X}\in\mathbb{R}^{N\times M}$ denote the genotype matrix for $N$ accessions and $M$ SNPs. In this workflow, SNPs are encoded as:
+
+$$
+x_{ij}\in\{-1,0,+1\},
+$$
+
+where $-1$ and $+1$ represent the two homozygous genotypes and $0$ represents the heterozygous genotype.
+
+At each internal node of a decision tree, SMRF evaluates SNP-threshold pairs $(j,t)$. For SNP $j$ and threshold $t$, accession $i$ is assigned to the left child node if:
+
+$$
+x_{ij} \leq t,
+$$
+
+and to the right child node if:
+
+$$
+x_{ij} > t.
+$$
+
+The split criterion minimizes the sum of within-node mean squared errors:
+
+$$
+\operatorname{MSE}_{\text{split}}(j,t)
+=
+\operatorname{MSE}(\mathbf{Y}_{adj,L})
++
+\operatorname{MSE}(\mathbf{Y}_{adj,R}).
+$$
+
+The left-node mean squared error is:
+
+$$
+\operatorname{MSE}(\mathbf{Y}_{adj,L})
+=
+\frac{1}{N_L}
+\sum_{i\in L}
+\left(Y_{adj_i}-\bar{Y}_{adj,L}\right)^2.
+$$
+
+The right-node mean squared error is:
+
+$$
+\operatorname{MSE}(\mathbf{Y}_{adj,R})
+=
+\frac{1}{N_R}
+\sum_{i\in R}
+\left(Y_{adj_i}-\bar{Y}_{adj,R}\right)^2.
+$$
+
+Here, $\mathbf{Y}_{adj,L}$ and $\mathbf{Y}_{adj,R}$ are the adjusted response values assigned to the left and right child nodes, respectively; $N_L$ and $N_R$ are the corresponding node sizes; and $\bar{Y}_{adj,L}$ and $\bar{Y}_{adj,R}$ are the node-specific adjusted-response means.
+
+In the code, this split search is implemented in:
+
+```r
+split_criterion()
+build_tree()
+fit_random_forest()
+```
+
+from `R/04_tree_core.R`.
+
+### Tree and forest prediction
+
+For a given tree $u$, accession $i$ is routed through SNP-based splits until it reaches a terminal leaf node $\ell_u(i)$. The prediction from tree $u$ is the mean adjusted response among the training accessions in that terminal node:
+
+$$
+\widehat{Y}_{RF,i}^{(u)}
+=
+\frac{1}{N_{\ell_u(i)}}
+\sum_{k\in \ell_u(i)} Y_{adj,k}.
+$$
+
+The final random forest prediction is the average across $T$ trees:
+
+$$
+\widehat{Y}_{RF,i}
+=
+\frac{1}{T}
+\sum_{u=1}^{T}
+\widehat{Y}_{RF,i}^{(u)}.
+$$
+
+In the code, these steps correspond to:
+
+```r
+predict_tree()
+predict_forest()
+```
+
+### Feature importance
+
+The main marker-level output from SMRF is feature importance. For SNP $j$, feature importance records how often the SNP contributes to internal splitting decisions across the forest.
+
+Let $\mathcal{V}_u$ denote the set of internal nodes in tree $u$, and let $s(v)$ denote the SNP selected at node $v$. The feature-importance score for SNP $j$ is:
+
+$$
+\operatorname{Imp}(j)
+=
+\frac{1}{T}
+\sum_{u=1}^{T}
+\sum_{v\in\mathcal{V}_u}
+\mathbb{I}\{s(v)=j\}.
+$$
+
+Larger values of $\operatorname{Imp}(j)$ indicate that SNP $j$ was more frequently selected to partition accessions in a way that reduced within-node MSE for $\mathbf{Y}_{adj}$.
+
+In the code, feature importance is calculated with:
+
+```r
+calculate_feature_importance()
+```
+
+from `R/06_feature_importance.R`.
+
+In the manuscript workflow, SMRF localization is defined as:
+
+```r
+feature_importance > 0
+```
+
+### Global residual permutation test
+
+The SMRF permutation test evaluates whether SNPs prioritized by SMRF explain predictive signal in the adjusted response $\mathbf{Y}_{adj}$.
+
+The hypotheses are:
+
+$$
+H_0:
+\text{The SNPs selected by SMRF do not explain predictive signal in } \mathbf{Y}_{adj},
+$$
+
+$$
+H_a:
+\text{The SNPs selected by SMRF explain predictive signal in } \mathbf{Y}_{adj}.
+$$
+
+Rejecting $H_0$ indicates that the selected SNPs provide evidence of genotype-phenotype signal in the adjusted response.
+
+The observed test statistic is:
+
+$$
+T_{\mathrm{obs}}
+=
+\operatorname{MSE}_{\mathrm{Null}}
+-
+\operatorname{MSE}_{\mathrm{Full}}.
+$$
+
+The null-model MSE is calculated as:
+
+$$
+\operatorname{MSE}_{\mathrm{Null}}
+=
+\frac{1}{N_{\mathrm{test}}}
+\sum_{i\in \mathrm{test}}
+Y_{adj_i}^2.
+$$
+
+The full-model MSE is calculated as:
+
+$$
+\operatorname{MSE}_{\mathrm{Full}}
+=
+\frac{1}{N_{\mathrm{test}}}
+\sum_{i\in \mathrm{test}}
+\left(
+Y_{adj_i}
+-
+\widehat{Y}_{RF,i}
+\right)^2.
+$$
+
+For each permutation $b$, the adjusted response is permuted, Stage 2 is refit, and a permuted statistic $T^{(b)}$ is calculated. The empirical P-value is:
+
+$$
+p_{\mathrm{emp}}
+=
+\frac{
+1+
+\sum_{b=1}^{B}
+\mathbb{I}
+\left(
+T^{(b)}\geq T_{\mathrm{obs}}
+\right)
+}
+{B+1}.
+$$
+
+In the code, this test is implemented in:
+
+```r
+residual_perm_test()
+```
+
+from `R/07_permutation_tests.R`.
+
+The permutation test is global: it evaluates the collective predictive signal of the SNPs prioritized by SMRF, not marker-specific significance for each SNP.
+
+### Genome-Wide Feature Importance visualization
+
+Genome-Wide Feature Importance, or Genome-WiFi, plots display $\operatorname{Imp}(j)$ across physical genomic position. These plots are analogous in layout to Manhattan-style visualizations, but the y-axis represents SMRF feature importance rather than marker-specific test significance.
+
+Genome-WiFi plots are exploratory prioritization tools. They help identify genomic regions where SNPs repeatedly contribute to random-forest splitting decisions after mixed-model adjustment.
+
+## Required input files
+
+SMRF requires three main objects:
+
+1. `X`: an individual-by-marker genotype matrix;
+2. `y`: a numeric phenotype vector;
+3. `K`: an individual-by-individual kinship or relationship matrix.
+
+The genotype matrix should use numeric allele coding. In the manuscript workflow, SNPs are encoded as:
+
+```text
+-1 = homozygote for one allele
+ 0 = heterozygote
++1 = homozygote for the alternative allele
+```
+
+A minimal SMRF input object can be saved as:
+
+```r
+smrf_input <- list(
+  X = X,
+  y = y,
+  K = K,
+  marker_names = colnames(X)
+)
+
+saveRDS(smrf_input, "data/example_smrf_inputs.rds")
+```
+
+## Step 1: Normalize IDs and prepare inputs
+
+The first step is to make sure phenotype, genotype, and kinship files use the same sample identifiers.
+
+The function `norm_ids()` standardizes individual IDs by removing unwanted characters, trimming whitespace, and replacing problematic characters.
+
+```r
+source("R/01_io_utils.R")
+
+sample_ids <- norm_ids(sample_ids)
+```
+
+If genotype calls are stored as nucleotide or IUPAC codes, they can be converted to numeric allele coding using:
+
+```r
+X <- convert_nucleotides_to_alleles(
+  X_all_raw = raw_genotype_matrix,
+  snp_alleles_vec = snp_alleles
+)
+```
+
+Kinship matrices stored as lower-triangular files can be read using:
+
+```r
+K <- read_lower_triangle_matrix_ids(
+  file_path = "data/kinship_matrix.rel",
+  ids = sample_ids
+)
+```
+
+## Step 2: Preprocess the genotype matrix
+
+Before fitting SMRF, the genotype matrix is cleaned and centered.
+
+```r
+source("R/02_preprocess.R")
+
+X_clean <- sanitize_X(X)
+```
+
+This step converts the genotype matrix to numeric form, replaces non-finite values, removes zero-variance SNP columns, and centers markers.
+
+Minor allele frequencies can be calculated with:
+
+```r
+maf <- compute_maf(X)
+```
+
+## Step 3: Stage 1 mixed-model adjustment
+
+The Stage 1 model is:
+
+$$
+\mathbf{Y} = \mathbf{1}\beta + \mathbf{g} + \boldsymbol{\varepsilon}.
+$$
+
+Here, $\mathbf{g}$ represents the polygenic background effect modeled using the kinship matrix $\mathbf{K}$.
+
+The mixed-model functions are stored in:
+
+```r
+source("R/03_mixed_model.R")
+```
+
+Variance components are estimated using:
+
+```r
+pars <- optimize_parameters_robust(
+  y = y,
+  X = NULL,
+  K = K
+)
+
+sigma_g <- pars[1]
+sigma_e <- pars[2]
+```
+
+Then the model obtains the intercept estimate, predicted polygenic effect, and adjusted residuals:
+
+```r
+Xf <- matrix(1, nrow = length(y), ncol = 1)
+
+stage1 <- gls_beta_and_resid(
+  y = y,
+  Xf = Xf,
+  K = K,
+  sigma_g = sigma_g,
+  sigma_e = sigma_e
+)
+
+Y_adj <- stage1$resid
+```
+
+These adjusted residuals are the response variable used in Stage 2.
+
+## Step 4: Stage 2 random forest
+
+Stage 2 trains a random forest on the adjusted response.
+
+The tree and forest functions are stored in:
+
+```r
+source("R/04_tree_core.R")
+```
+
+A forest can be trained using:
+
+```r
+trees <- fit_random_forest(
+  X = X_clean,
+  y = Y_adj,
+  n_estimators = 100,
+  max_depth = 10
+)
+```
+
+Each tree is built by recursively selecting SNP-threshold splits that minimize within-node mean squared error.
+
+## Step 5: Fit SMRF using the wrapper function
+
+The main user-facing function is:
+
+```r
+source("R/05_mrf_fit.R")
+```
+
+Run SMRF with:
+
+```r
+fit <- fit_mixed_random_forest(
+  X = as.matrix(X),
+  y = as.numeric(y),
+  K = as.matrix(K),
+  n_estimators = 100,
+  max_depth = 10
+)
+```
+
+This function performs both stages:
+
+1. estimates variance components and obtains adjusted residuals;
+2. trains the random forest on the adjusted residuals.
+
+## Step 6: Extract marker-level feature importance
+
+After fitting SMRF, feature importance is calculated with:
+
+```r
+source("R/06_feature_importance.R")
+
+fi <- calculate_feature_importance(
+  trees = fit$trees,
+  n_features = ncol(X)
+)
+```
+
+The feature-importance table can be saved as:
+
+```r
+library(data.table)
+
+feature_importance <- data.table(
+  marker = colnames(X),
+  feature_importance = as.numeric(fi)
+)
+
+feature_importance <- feature_importance[order(-feature_importance)]
+
+fwrite(
+  feature_importance,
+  "outputs/example_feature_importance.csv"
+)
+```
+
+Markers with nonzero feature importance are interpreted as SMRF-localized markers:
+
+```r
+smrf_hits <- feature_importance[feature_importance > 0]
+```
+
+## Step 7: Run the example script
+
+The repository includes a minimal example script:
+
+```bash
+Rscript scripts/run_smrf_example.R
+```
+
+The script expects an input object at:
+
+```bash
+data/example_smrf_inputs.rds
+```
+
+The object should contain:
+
+```r
+list(
+  X = X,
+  y = y,
+  K = K,
+  marker_names = colnames(X)
+)
+```
+
+The expected output is:
+
+```bash
+outputs/example_feature_importance.csv
+```
+
+## Step 8: Optional residual permutation test
+
+SMRF statistical significance is assessed using a global residual permutation test.
+
+The permutation functions are stored in:
+
+```r
+source("R/07_permutation_tests.R")
+```
+
+Run the test with:
+
+```r
+res <- residual_perm_test(
+  y = y,
+  X = X,
+  K = K,
+  B = 100,
+  test_frac = 0.30,
+  rf_trees = 50,
+  min_node_size = 1,
+  seed = 123,
+  save_plots = TRUE
+)
+```
+
+The test statistic is:
+
+$$
+T_{\mathrm{obs}}
+=
+\operatorname{MSE}_{\mathrm{Null}}
+-
+\operatorname{MSE}_{\mathrm{Full}}.
+$$
+
+The empirical P-value is calculated as:
+
+$$
+p_{\mathrm{emp}}
+=
+\frac{
+1+
+\sum_{b=1}^{B}
+\mathbb{I}
+\left(
+T^{(b)}\geq T_{\mathrm{obs}}
+\right)
+}
+{B+1}.
+$$
+
+The permutation test evaluates whether the SNPs prioritized by SMRF explain predictive signal in the adjusted response beyond what is expected under the null.
+
+## Step 9: Plot Genome-Wide Feature Importance
+
+Genome-Wide Feature Importance, or Genome-WiFi, plots display SMRF feature importance across physical genomic position.
+
+```r
+library(data.table)
+library(ggplot2)
+
+fi <- fread("outputs/example_feature_importance.csv")
+
+fi[, chromosome := sub("^S([0-9]+)_.*", "\\1", marker)]
+fi[, position := as.numeric(sub("^S[0-9]+_([0-9]+)$", "\\1", marker))]
+
+chr_info <- fi[
+  ,
+  .(chr_len = max(position, na.rm = TRUE)),
+  by = chromosome
+]
+
+chr_info[, chr_num := as.integer(chromosome)]
+setorder(chr_info, chr_num)
+
+chr_info[, offset := shift(cumsum(chr_len), fill = 0)]
+chr_info[, chr_mid := offset + chr_len / 2]
+
+fi <- merge(fi, chr_info[, .(chromosome, offset)], by = "chromosome")
+fi[, pos_cum := position + offset]
+
+p <- ggplot(fi, aes(x = pos_cum, y = feature_importance)) +
+  geom_point(size = 0.7, alpha = 0.8) +
+  scale_x_continuous(
+    breaks = chr_info$chr_mid,
+    labels = chr_info$chromosome
+  ) +
+  theme_classic(base_size = 14) +
+  labs(
+    x = "Chromosome",
+    y = "Feature importance"
+  )
+
+ggsave("outputs/genome_wifi.pdf", p, width = 10, height = 4)
+ggsave("outputs/genome_wifi.png", p, width = 10, height = 4, dpi = 600)
+```
+
+## Recommended outputs
+
+For each SMRF analysis, save:
+
+```text
+feature_importance.csv
+smrf_nonzero_markers.csv
+permutation_summary.csv
+permutation_distribution.csv
+genome_wifi.pdf
+genome_wifi.png
+```
+
+Vector PDFs are recommended for manuscript preparation and editing in Illustrator.
+
+## Relation to the manuscript
+
+This repository provides the SMRF-only workflow associated with the manuscript. The manuscript uses SMRF to evaluate simulated quantitative trait architectures in cassava and maize/Ames panels, including additive, dominance, epistatic, and combined architectures.
+
+The LMM described here is the internal mixed-model adjustment used by SMRF to account for genetic relatedness. This companion tutorial does not describe the external single-marker benchmark analyses.
+
+This repository is intended for users who want to understand and run the SMRF method. The large simulation datasets and full manuscript results are archived separately in Figshare.
+
+## Relation to the data release
+
+The full data release includes cassava and maize/Ames simulation inputs, QTN files, phenotype files, LD-window inputs, SMRF outputs, permutation outputs when available, metadata, file manifests, and checksums.
+
+This GitHub repository stores only code, documentation, and small example files. Large genotype and simulation-output archives should be downloaded from the associated Figshare repository.
+
+## Citation
+
+Please cite the associated SMRF manuscript and archived dataset when using this workflow.
