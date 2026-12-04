@@ -1,31 +1,27 @@
 #!/usr/bin/env Rscript
-# Figures 6 and 7 (Reviewer 2, point 8), in the style of the Supplementary Material figures.
+# Figures 6 and 7 (Reviewer 2, point 8): vector PDFs for the manuscript.
 #
-# For every scenario it writes each panel as its own vector PDF, and then the
-# composite figure with all scenarios together:
+# Layout and colours of the first rebuild (plot_composite_figures.R); panel D uses the layout of the
+# Supplementary "Detection Performance" panels (two subpanels, six vertical bars) in the same colours.
 #
-#   <out_dir>/figure_6/weak_additive_A_genome_wifi.pdf      SMRF feature importance (Genome-WiFi)
-#   <out_dir>/figure_6/weak_additive_B_permutation.pdf      SMRF empirical null distribution
-#   <out_dir>/figure_6/weak_additive_C_manhattan.pdf        LMM (GEMMA) Manhattan plot
-#   <out_dir>/figure_6/weak_additive_D_detection.pdf        detection rates, same layout as the
-#                                                           Supplementary "Detection Performance" panel
-#   ... one set per scenario ...
-#   <out_dir>/figure_6.pdf  and  figure_7.pdf               composites (rows = scenarios, columns = A-D)
-#   <out_dir>/all_panels.pdf                                every single panel, one per page
-#   PNG copies (600 dpi) of the composites.
+# Output, for each figure:
+#   <out_dir>/figure_6/<scenario>_A_feature_importance.pdf   SMRF feature importance along the genome
+#   <out_dir>/figure_6/<scenario>_B_global_test.pdf          null distribution of the SMRF global test
+#   <out_dir>/figure_6/<scenario>_C_lmm.pdf                  LMM (GEMMA) -log10(p)
+#   <out_dir>/figure_6/<scenario>_D_detection.pdf            detection rates over replicates
+#   <out_dir>/figure_6.pdf                                   all panels together (rows = scenarios)
+#   <out_dir>/figure_6.png                                   600 dpi copy, for slides
+#   (same for figure_7) and <out_dir>/panel_D_rates.csv with the numbers behind every bar.
 #
 # Usage, from the repository root:
-#   Rscript revision/R/plot_figures_6_7.R <smrf_root> <gemma_dir> <settings_dir> \
-#       <per_rep_csv> <out_dir> [replicate] [null_calibrated]
+#   Rscript revision/R/plot_figures_6_7.R <smrf_root> <gemma_dir> <settings_dir> <per_rep_csv> <out_dir> [replicate]
 #
-#   smrf_root     folder holding maize/<scenario>/rep_XXX/ (feature_importance_nonzero.csv,
-#                 perm_distribution.csv, perm_summary.csv)
-#   gemma_dir     folder with <prefix>__hits_p1e-3.tsv and <prefix>__n_snps.tsv for each scenario
-#   settings_dir  manuscript_pipeline/simulation_settings (the *_Selected_QTNs.txt files)
-#   per_rep_csv   maize_detection_per_rep.csv (one row per scenario x method x replicate)
-#   replicate     replicate shown in panels A-C (default 1, fixed before looking at results)
-#   null_calibrated  FALSE (default) keeps panel D identical to the Supplementary template (6 bars);
-#                    TRUE adds a null-calibrated SMRF bar (Reviewer 2, point 1)
+#   smrf_root    folder with maize/<scenario>/rep_XXX/: feature_importance.csv (all SNPs; preferred) or
+#                feature_importance_nonzero.csv, plus perm_distribution.csv and perm_summary.csv
+#   gemma_dir    <prefix>__hits_p1e-3.tsv and <prefix>__n_snps.tsv for each scenario
+#   settings_dir manuscript_pipeline/simulation_settings (the *_Selected_QTNs.txt files)
+#   per_rep_csv  maize_detection_per_rep.csv (scenario x method x replicate: n_exact, n_window, n_qtn, global_sig)
+#   replicate    replicate shown in panels A-C (default 1, fixed before looking at results)
 
 suppressPackageStartupMessages({ library(data.table); library(ggplot2); library(patchwork) })
 args <- commandArgs(trailingOnly = TRUE)
@@ -33,7 +29,6 @@ stopifnot(length(args) >= 5)
 smrf_root <- args[1]; gemma_dir <- args[2]; settings_dir <- args[3]
 per_rep_csv <- args[4]; out_dir <- args[5]
 show_rep <- if (length(args) >= 6) as.integer(args[6]) else 1L
-add_null_cal <- if (length(args) >= 7) as.logical(args[7]) else FALSE
 
 here <- dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)))
 source(file.path(here, "detection_metrics.R"))       # cp_ci(), parse_snp(), rep_from_name(), read_qtns()
@@ -46,36 +41,27 @@ figures <- list(
   figure_7 = c(weak_dominance = "Weak dominance", epistasis = "Epistasis", combined = "Combined")
 )
 
-## ============================================================ style (Supplementary Material)
-chr_color_1 <- "#2F6BFF"; chr_color_2 <- "#F28E6B"
-qtn_line_color <- "#22B8CF"; qtn_label_color <- "#0077B6"
-significant_color <- "#D81B60"; bonferroni_color <- "#4A4A4A"
-null_light <- "#9FD3E4"; null_dark <- "#56B9CC"; observed_color <- "#CC1E8A"
+## ============================================================ style
+base_size <- 8
+theme_fig <- theme_classic(base_size = base_size) +
+  theme(plot.title = element_text(face = "bold", size = base_size + 1, hjust = 0),
+        axis.line = element_line(linewidth = 0.3), axis.ticks = element_line(linewidth = 0.3),
+        axis.text = element_text(colour = "black"),
+        legend.position = "none", plot.margin = margin(4, 6, 4, 4))
+chr_cols <- c("#1F3A5F", "#7FA7C9")      # alternating chromosomes
+qtn_col  <- "#C23B22"                    # simulated QTN positions, observed statistic
+hist_col <- "#9DB9D5"
 
-# Panel D bars, same labels and colours as the Supplementary detection panels.
-# "Loc." = FI > 0 (no test); "Sig." = significant global test and FI > 0.
+# Panel D: same bars and labels as the Supplementary panels.
+# "Loc." = FI > 0, no test; "Sig." = significant global test (SMRF) or Bonferroni (LMM).
 tp_colors <- c(
-  "LMM\nWindow\nSig."  = "#E76F51",
-  "LMM\nExact\nSig."   = "#F4A261",
-  "SMRF\nWindow\nLoc." = "#3A86FF",
-  "SMRF\nExact\nLoc."  = "#0077B6",
-  "SMRF\nWindow\nSig." = "#8ECAE6",
-  "SMRF\nExact\nSig."  = "#219EBC",
-  "SMRF\nNull-cal.\nSig." = "#023047"
+  "LMM\nWindow\nSig."  = "#6E6E6E",
+  "LMM\nExact\nSig."   = "#B3B3B3",
+  "SMRF\nWindow\nLoc." = "#1F3A5F",
+  "SMRF\nExact\nLoc."  = "#2B6CB0",
+  "SMRF\nWindow\nSig." = "#7FA7C9",
+  "SMRF\nExact\nSig."  = "#C3D6EA"
 )
-if (!add_null_cal) tp_colors <- tp_colors[names(tp_colors) != "SMRF\nNull-cal.\nSig."]
-
-theme_supp <- function(base_size = 12) {
-  theme_classic(base_size = base_size) +
-    theme(
-      axis.line = element_line(color = "black", linewidth = 0.55),
-      axis.title = element_text(face = "bold"),
-      axis.text = element_text(color = "black"),
-      plot.title = element_text(hjust = 0.5, face = "bold", size = base_size + 3),
-      plot.subtitle = element_text(hjust = 0.5, color = "grey30"),
-      legend.position = "none"
-    )
-}
 
 ## ============================================================ genome axis
 genome_axis <- function(pos_tables) {
@@ -85,155 +71,122 @@ genome_axis <- function(pos_tables) {
   lens[, mid := offset + len / 2]
   lens
 }
-add_cum <- function(d, ax) { d <- merge(d, ax[, .(chr, offset)], by = "chr"); d[, pos_cum := pos + offset]; d }
+add_cum <- function(d, ax) { d <- merge(d, ax[, .(chr, offset)], by = "chr"); d[, cum := pos + offset]; d }
 
-qtn_labels <- function(qtns, ax, y_top) {
-  q <- add_cum(copy(qtns), ax)[order(pos_cum)]
-  q[, qtn_label := paste0("QTN ", .I)]
-  q[, label_y := y_top * c(0.97, 0.89, 0.81, 0.73)[(seq_len(.N) - 1) %% 4 + 1]]
-  q
+genome_plot <- function(d, yvar, ax, qtns) {
+  d <- add_cum(copy(d), ax)
+  d[, col := factor(chr %% 2)]
+  ggplot(d, aes(cum, .data[[yvar]])) +
+    geom_vline(data = add_cum(copy(qtns), ax), aes(xintercept = cum),
+               colour = qtn_col, linetype = "22", linewidth = 0.35) +
+    geom_point(aes(colour = col), size = 0.5, shape = 16) +
+    scale_colour_manual(values = chr_cols) +
+    scale_x_continuous("Chromosome", breaks = ax$mid, labels = ax$chr, expand = expansion(mult = 0.01)) +
+    theme_fig
 }
 
 ## ============================================================ panels
-panel_A <- function(fi, qtns, ax, subtitle, k = 1, labels = TRUE) {
-  d <- add_cum(copy(fi), ax)
-  d[, chr_f := factor(chr %% 2)]
-  y_top <- max(d$Importance) * 1.12
-  q <- qtn_labels(qtns, ax, y_top)
-  ggplot() +
-    geom_vline(data = q, aes(xintercept = pos_cum), color = qtn_line_color,
-               linetype = "dashed", linewidth = 0.45, alpha = 0.85) +
-    geom_point(data = d, aes(pos_cum, Importance, color = chr_f), size = 0.9 * k, alpha = 0.8) +
-    (if (labels) geom_label(data = q, aes(pos_cum, label_y, label = qtn_label), color = qtn_label_color,
-               fill = "white", fontface = "bold", size = 2.3 * k, label.size = 0,
-               label.padding = unit(0.05, "lines"))) +
-    scale_color_manual(values = c("0" = chr_color_2, "1" = chr_color_1)) +
-    scale_x_continuous(breaks = ax$mid, labels = ax$chr, expand = expansion(mult = 0.005)) +
-    scale_y_continuous(limits = c(0, y_top), expand = expansion(mult = c(0, 0.02))) +
-    labs(title = "SMRF Genome-WiFi", subtitle = subtitle, x = "Chromosome", y = "Feature importance") +
-    theme_supp(12 * k)
+# A: feature importance on a 0-1 scale (as in the manuscript), so SNPs with FI = 0 or 1/50 sit on the axis.
+panel_A <- function(fi, ax, qtns) {
+  genome_plot(fi, "Importance", ax, qtns) +
+    scale_y_continuous("Feature importance", limits = c(0, 1), breaks = seq(0, 1, 0.25),
+                       expand = expansion(mult = c(0, 0.02))) +
+    coord_cartesian(clip = "off")
 }
 
-panel_B <- function(rep_dir, subtitle, k = 1) {
+# B: null distribution of the global test statistic for the replicate shown
+panel_B <- function(rep_dir) {
   nd <- fread(file.path(rep_dir, "perm_distribution.csv"))
   ps <- fread(file.path(rep_dir, "perm_summary.csv"))
-  t_obs <- ps$T_obs[1]
-  nd[, tail_bin := T_perm >= t_obs]
-  lab <- paste0("Observed statistic = ", formatC(t_obs, format = "e", digits = 2),
-                "\nEmpirical P = ", formatC(ps$p_emp[1], format = "f", digits = 4))
-  brks <- pretty(range(c(nd$T_perm, t_obs)), n = 30)
+  lab <- sprintf("Observed T = %.2e\nEmpirical p = %.3f", ps$T_obs[1], ps$p_emp[1])
+  rng <- range(c(nd$T_perm, ps$T_obs[1]))
   ggplot(nd, aes(T_perm)) +
-    geom_histogram(data = nd[tail_bin == FALSE], breaks = brks, fill = null_light, color = "white", linewidth = 0.3) +
-    geom_histogram(data = nd[tail_bin == TRUE], breaks = brks, fill = null_dark, color = "white", linewidth = 0.3) +
-    geom_vline(xintercept = t_obs, color = observed_color, linetype = "dashed", linewidth = 0.9) +
-    annotate("label", x = Inf, y = Inf, label = lab, hjust = 1.03, vjust = 1.1, size = 3 * k,
-             label.size = 0.3, fill = "white") +
-    scale_x_continuous(labels = function(x) formatC(x, format = "e", digits = 0), n.breaks = 4) +
-    scale_y_continuous(expand = expansion(mult = c(0, 0.35))) +
-    labs(title = "SMRF Permutation", subtitle = subtitle,
-         x = "Permuted SMRF test statistic", y = "Permutation count") +
-    theme_supp(12 * k) +
-    theme(panel.grid.major.y = element_line(color = "grey88", linewidth = 0.4))
+    geom_histogram(bins = 30, fill = hist_col, colour = "white", linewidth = 0.2) +
+    geom_vline(xintercept = ps$T_obs[1], colour = qtn_col, linewidth = 0.5) +
+    annotate("label", x = rng[1], y = Inf, label = lab, hjust = 0, vjust = 1.1,
+             size = base_size / .pt * 0.85, label.size = 0.2, label.padding = unit(0.12, "lines")) +
+    scale_x_continuous("Permuted test statistic", labels = function(x) formatC(x, format = "e", digits = 0),
+                       guide = guide_axis(check.overlap = TRUE), n.breaks = 3) +
+    scale_y_continuous("Permutations", expand = expansion(mult = c(0, 0.25))) +
+    theme_fig
 }
 
-panel_C <- function(lmm, qtns, ax, bonf, subtitle, k = 1, labels = TRUE) {
-  d <- add_cum(copy(lmm), ax)
-  d[, chr_f := factor(chr %% 2)]
-  y_top <- max(c(d$logp, bonf)) * 1.1
-  q <- qtn_labels(qtns, ax, y_top)
-  ggplot() +
-    geom_vline(data = q, aes(xintercept = pos_cum), color = qtn_line_color,
-               linetype = "dashed", linewidth = 0.45, alpha = 0.85) +
-    geom_point(data = d[logp < bonf], aes(pos_cum, logp, color = chr_f), size = 0.7 * k, alpha = 0.75) +
-    geom_point(data = d[logp >= bonf], aes(pos_cum, logp), color = significant_color, size = 1.1 * k) +
-    geom_hline(yintercept = bonf, color = bonferroni_color, linetype = "dotted", linewidth = 0.65) +
-    annotate("text", x = Inf, y = bonf, label = "Bonferroni", hjust = 1.05, vjust = -0.5,
-             size = 3 * k, color = bonferroni_color) +
-    (if (labels) geom_label(data = q, aes(pos_cum, label_y, label = qtn_label), color = qtn_label_color,
-               fill = "white", fontface = "bold", size = 2.3 * k, label.size = 0,
-               label.padding = unit(0.05, "lines"))) +
-    scale_color_manual(values = c("0" = chr_color_2, "1" = chr_color_1)) +
-    scale_x_continuous(breaks = ax$mid, labels = ax$chr, expand = expansion(mult = 0.005)) +
-    scale_y_continuous(limits = c(3, y_top), expand = expansion(mult = c(0, 0.02))) +
-    labs(title = "LMM Signals", subtitle = subtitle, x = "Chromosome",
-         y = expression(bold(-log[10](italic(P))))) +
-    theme_supp(12 * k)
+# C: LMM -log10(p); only SNPs with p < 1e-3 are kept in the GEMMA export, so the axis starts at 3
+panel_C <- function(lmm, ax, qtns, bonf) {
+  genome_plot(lmm, "logp", ax, qtns) +
+    scale_y_continuous(expression(-log[10](italic(p))), expand = expansion(mult = c(0.02, 0.08))) +
+    expand_limits(y = bonf * 1.1) +
+    geom_hline(yintercept = bonf, linetype = "dashed", linewidth = 0.3) +
+    annotate("text", x = 0, y = bonf, label = "Bonferroni", hjust = 0, vjust = -0.4,
+             size = base_size / .pt * 0.85) +
+    coord_cartesian(ylim = c(3, NA))
 }
 
-# Replicate-level and per-QTN rates from maize_detection_per_rep.csv
+# D: rates over replicates, from maize_detection_per_rep.csv
 detection_rates <- function(s) {
   l <- per_rep[scenario == s & method == "LMM"]
   m <- per_rep[scenario == s & method == "SMRF"]
   sig <- m$global_sig %in% TRUE
-  ncal <- fifelse(is.na(m$n_cal), 0L, as.integer(m$n_cal))
   rows <- list(
-    list("LMM\nWindow\nSig.",  l$n_window > 0,          l$n_window,       l$n_qtn),
-    list("LMM\nExact\nSig.",   l$n_exact > 0,           l$n_exact,        l$n_qtn),
-    list("SMRF\nWindow\nLoc.", m$n_window > 0,          m$n_window,       m$n_qtn),
-    list("SMRF\nExact\nLoc.",  m$n_exact > 0,           m$n_exact,        m$n_qtn),
-    list("SMRF\nWindow\nSig.", sig & m$n_window > 0,    m$n_window * sig, m$n_qtn),
-    list("SMRF\nExact\nSig.",  sig & m$n_exact > 0,     m$n_exact * sig,  m$n_qtn),
-    list("SMRF\nNull-cal.\nSig.", sig & ncal > 0,       ncal * sig,       m$n_qtn)
+    list("LMM\nWindow\nSig.",  l$n_window > 0,       l$n_window,       l$n_qtn),
+    list("LMM\nExact\nSig.",   l$n_exact > 0,        l$n_exact,        l$n_qtn),
+    list("SMRF\nWindow\nLoc.", m$n_window > 0,       m$n_window,       m$n_qtn),
+    list("SMRF\nExact\nLoc.",  m$n_exact > 0,        m$n_exact,        m$n_qtn),
+    list("SMRF\nWindow\nSig.", sig & m$n_window > 0, m$n_window * sig, m$n_qtn),
+    list("SMRF\nExact\nSig.",  sig & m$n_exact > 0,  m$n_exact * sig,  m$n_qtn)
   )
-  out <- rbindlist(lapply(rows, function(r) {
-    if (!r[[1]] %in% names(tp_colors)) return(NULL)
-    rbind(data.table(level = "replicate", Method = r[[1]], successes = sum(r[[2]]), total = length(r[[2]])),
-          data.table(level = "qtn", Method = r[[1]], successes = sum(r[[3]]), total = sum(r[[4]])))
-  }))
-  out[, detection_rate := successes / total]
+  out <- rbindlist(lapply(rows, function(r) rbind(
+    data.table(level = "replicate", Method = r[[1]], successes = sum(r[[2]]), total = length(r[[2]])),
+    data.table(level = "qtn",       Method = r[[1]], successes = sum(r[[3]]), total = sum(r[[4]])))))
+  out[, rate := successes / total]
   ci <- cp_ci(out$successes, out$total)
   out[, `:=`(lower = ci$lower, upper = ci$upper)]
-  out[, label_y := pmin(pmax(upper + 0.025, detection_rate + 0.045), 0.985)]
+  out[, label_y := pmin(upper + 0.06, 1.08)]
   out[, Method := factor(Method, levels = names(tp_colors))]
   out[, scenario := s]
   out
 }
 
-build_tp_panel <- function(dt, title, ylabel, k = 1) {
-  ggplot(dt, aes(Method, detection_rate, fill = Method)) +
-    geom_col(width = 0.70, color = "black", linewidth = 0.25) +
-    geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.16, linewidth = 0.45) +
-    geom_text(aes(y = label_y, label = sprintf("%.2f", detection_rate)), fontface = "bold", size = 3.2 * k) +
-    scale_fill_manual(values = tp_colors, guide = "none") +
-    scale_y_continuous(limits = c(0, 1.03), breaks = seq(0, 1, by = 0.2), expand = expansion(mult = c(0, 0))) +
-    labs(title = title, x = NULL, y = ylabel) +
-    theme_classic(base_size = 12 * k) +
-    theme(
-      plot.title = element_text(hjust = 0.5, face = "bold", size = 12 * k),
-      axis.text.x = element_text(face = "bold", size = 8 * k, color = "black"),
-      axis.text.y = element_text(color = "black"),
-      axis.line = element_line(color = "black", linewidth = 0.5),
-      panel.grid.major.y = element_line(color = "grey90", linewidth = 0.3),
-      panel.grid.major.x = element_blank(),
-      panel.grid.minor = element_blank()
-    )
+tp_panel <- function(dt, title, ylabel, tag) {
+  ggplot(dt, aes(Method, rate, fill = Method)) +
+    geom_col(width = 0.7, colour = "black", linewidth = 0.2) +
+    geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.18, linewidth = 0.3) +
+    geom_text(aes(y = label_y, label = sprintf("%.2f", rate)), fontface = "bold",
+              size = base_size / .pt * 0.8) +
+    scale_fill_manual(values = tp_colors) +
+    scale_y_continuous(ylabel, limits = c(0, 1.12), breaks = seq(0, 1, 0.2),
+                       expand = expansion(mult = c(0, 0))) +
+    labs(title = title, x = NULL, tag = tag) +
+    theme_fig +
+    theme(plot.title = element_text(hjust = 0.5, size = base_size),
+          plot.tag = element_text(face = "bold", size = base_size),
+          axis.text.x = element_text(face = "bold", size = base_size - 2.5, lineheight = 0.85),
+          panel.grid.major.y = element_line(colour = "grey90", linewidth = 0.25))
 }
-
 panel_D <- function(rates) {
-  pA <- build_tp_panel(rates[level == "replicate"], "Replicates with at least one true positive",
-                       "Replicate-level detection rate")
-  pB <- build_tp_panel(rates[level == "qtn"], "Mean QTN-level detection rate", "QTN-level detection rate")
-  (pA + pB + plot_layout(widths = c(1, 1))) +
-    plot_annotation(tag_levels = "A", theme = theme(plot.tag = element_text(face = "bold")))
+  tp_panel(rates[level == "replicate"], "Replicates with at least\none true positive",
+           "Replicate-level detection rate", "A") +
+    tp_panel(rates[level == "qtn"], "Mean QTN-level\ndetection rate", "QTN-level detection rate", "B")
 }
-
-save_pdf <- function(p, file, w, h) ggsave(file, p, width = w, height = h, device = cairo_pdf)
 
 ## ============================================================ build
-all_panels <- list(); all_rates <- list()
+headers <- c("A  SMRF feature importance", "B  SMRF global test", "C  LMM (GEMMA)", "D  Detection over replicates")
+col_w <- c(0.2, 1.3, 0.8, 1.3, 2.6)
+all_rates <- list()
 for (fig in names(figures)) {
   scen <- figures[[fig]]
   fig_dir <- file.path(out_dir, fig); dir.create(fig_dir, showWarnings = FALSE, recursive = TRUE)
   rows <- list()
   for (s in names(scen)) {
     message(fig, ": ", s)
-    title <- gsub("\n", " ", scen[[s]])
-    sub <- sprintf("Maize, %s scenario, replicate %d", tolower(title), show_rep)
     i <- which(cfg$scenario == s)
     qtns <- read_qtns(cfg$qtn_files[i], settings_dir, cfg$qtn_trait[i])
     rep_dir <- file.path(smrf_root, cfg$smrf_dir[i], sprintf("rep_%03d", show_rep))
-    fi <- fread(file.path(rep_dir, "feature_importance_nonzero.csv"), select = c("SNP", "Importance"))
+    fi_file <- file.path(rep_dir, "feature_importance.csv")
+    if (!file.exists(fi_file)) fi_file <- file.path(rep_dir, "feature_importance_nonzero.csv")
+    fi <- fread(fi_file, select = c("SNP", "Importance"))
     fi <- cbind(fi, parse_snp(fi$SNP))[!is.na(chr)]
+
     hits <- fread(file.path(gemma_dir, paste0(cfg$gemma_prefix[i], "__hits_p1e-3.tsv")))
     nsnp <- fread(file.path(gemma_dir, paste0(cfg$gemma_prefix[i], "__n_snps.tsv")))
     hits <- hits[!grepl("_manual|_test", file)][rep_from_name(file) == show_rep]
@@ -242,51 +195,40 @@ for (fig in names(figures)) {
     bonf <- -log10(0.05 / n_tested)
 
     ax <- genome_axis(list(fi, lmm, qtns))
-    pA <- panel_A(fi, qtns, ax, sub)
-    pB <- panel_B(rep_dir, sub)
-    pC <- panel_C(lmm, qtns, ax, bonf, sub)
+    pA <- panel_A(fi, ax, qtns)
+    pB <- panel_B(rep_dir)
+    pC <- panel_C(lmm, ax, qtns, bonf)
     rates <- detection_rates(s); all_rates[[s]] <- rates
     pD <- panel_D(rates)
 
-    ## each panel on its own
-    save_pdf(pA, file.path(fig_dir, paste0(s, "_A_genome_wifi.pdf")), 9, 4.5)
-    save_pdf(pB, file.path(fig_dir, paste0(s, "_B_permutation.pdf")), 6.5, 4.5)
-    save_pdf(pC, file.path(fig_dir, paste0(s, "_C_manhattan.pdf")), 9, 4.5)
-    save_pdf(pD, file.path(fig_dir, paste0(s, "_D_detection.pdf")), 12, 4.8)
-    all_panels <- c(all_panels, list(list(pA, 9, 4.5), list(pB, 6.5, 4.5), list(pC, 9, 4.5), list(pD, 12, 4.8)))
+    ## each panel on its own (titles name the panel and scenario)
+    ttl <- function(p, t) p + labs(title = paste0(t, ": ", gsub("\n", " ", scen[[s]])))
+    ggsave(file.path(fig_dir, paste0(s, "_A_feature_importance.pdf")), ttl(pA, headers[1]),
+           width = 5, height = 2.4, device = cairo_pdf)
+    ggsave(file.path(fig_dir, paste0(s, "_B_global_test.pdf")), ttl(pB, headers[2]),
+           width = 3.2, height = 2.4, device = cairo_pdf)
+    ggsave(file.path(fig_dir, paste0(s, "_C_lmm.pdf")), ttl(pC, headers[3]),
+           width = 5, height = 2.4, device = cairo_pdf)
+    ggsave(file.path(fig_dir, paste0(s, "_D_detection.pdf")),
+           pD + plot_annotation(title = paste0(headers[4], ": ", gsub("\n", " ", scen[[s]])),
+                                theme = theme(plot.title = element_text(face = "bold", size = base_size + 1))),
+           width = 6.5, height = 2.6, device = cairo_pdf)
 
-    ## row of the composite: compact layout (journal width), same colours,
-    ## no titles or QTN labels inside the panels (the column headers carry them)
-    k <- 0.62
-    strip <- theme(plot.title = element_blank(), plot.subtitle = element_blank(),
-                   plot.margin = margin(4, 6, 4, 4))
-    label <- ggplot() + annotate("text", x = 0, y = 0, label = scen[[s]], angle = 90,
-                                 fontface = "bold", size = 3.6, lineheight = 0.9) + theme_void()
-    cA <- panel_A(fi, qtns, ax, sub, k = k, labels = FALSE) + strip
-    cB <- panel_B(rep_dir, sub, k = k) + strip
-    cC <- panel_C(lmm, qtns, ax, bonf, sub, k = k, labels = FALSE) + strip
-    tag_theme <- theme(plot.tag = element_text(face = "bold", size = 9), plot.tag.position = c(0.02, 0.98))
-    cD1 <- build_tp_panel(rates[level == "replicate"], "Replicates with at least one true positive",
-                          "Replicate-level detection rate", k = k) + labs(tag = "A") + tag_theme
-    cD2 <- build_tp_panel(rates[level == "qtn"], "Mean QTN-level detection rate",
-                          "QTN-level detection rate", k = k) + labs(tag = "B") + tag_theme
-    rows[[s]] <- label + cA + cB + cC + cD1 + cD2 +
-      plot_layout(widths = c(0.12, 1.3, 0.8, 1.3, 1.05, 1.05))
+    ## row of the composite
+    tag <- ggplot() + annotate("text", x = 0, y = 0, label = scen[[s]], angle = 90, fontface = "bold",
+                               size = (base_size + 1) / .pt, lineheight = 0.9) +
+      coord_cartesian(xlim = c(-1, 1), clip = "off") + theme_void()
+    rows[[s]] <- tag + pA + pB + pC + pD[[1]] + pD[[2]] +
+      plot_layout(widths = c(col_w[1:4], col_w[5] / 2, col_w[5] / 2))
   }
-  header <- function(t) ggplot() + labs(title = t) + theme_void() +
-    theme(plot.title = element_text(face = "bold", size = 10, hjust = 0.5))
-  top <- plot_spacer() + header("A  SMRF Genome-WiFi") + header("B  SMRF Permutation") +
-    header("C  LMM Signals") + header("D  Detection Performance") +
-    plot_layout(widths = c(0.12, 1.3, 0.8, 1.3, 2.1))
+  top <- wrap_plots(lapply(headers, function(t) ggplot() + labs(title = t) + theme_void(base_size) +
+                             theme(plot.title = element_text(face = "bold", size = base_size + 1))),
+                    nrow = 1, widths = col_w[2:5])
+  top <- plot_spacer() + top + plot_layout(widths = c(col_w[1], sum(col_w[2:5])))
   p <- wrap_plots(c(list(top), rows), ncol = 1, heights = c(0.08, rep(1, length(rows))))
-  w <- 15; h <- 0.3 + 2.9 * length(rows)
-  save_pdf(p, file.path(out_dir, paste0(fig, ".pdf")), w, h)
+  w <- 12.5; h <- 0.25 + 2.2 * length(rows)
+  ggsave(file.path(out_dir, paste0(fig, ".pdf")), p, width = w, height = h, device = cairo_pdf)
   ggsave(file.path(out_dir, paste0(fig, ".png")), p, width = w, height = h, dpi = 600, bg = "white")
 }
-
-## every panel in one multi-page PDF
-cairo_pdf(file.path(out_dir, "all_panels.pdf"), width = 12, height = 5, onefile = TRUE)
-for (x in all_panels) print(x[[1]])
-invisible(dev.off())
 fwrite(rbindlist(all_rates), file.path(out_dir, "panel_D_rates.csv"))
 message("Done: ", out_dir)
